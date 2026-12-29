@@ -187,8 +187,8 @@ export const translations = {
 
     // AmazonBanner
     amazonBannerBadge: "Amazon 2026",
-    amazonBannerTitle: "Amazon eliminated in-house FBA prep — sellers now need an external prep center",
-    amazonBannerSub: "Since January 2026, FBA sellers must use certified third-party prep centers to meet Amazon's compliance requirements. We're ready for you in the Bay Area.",
+    amazonBannerTitle: "Amazon no longer preps your FBA inventory. We do.",
+    amazonBannerSub: "Since January 2026, sellers have to handle prep and labeling on their own. Send it to our Hayward team and skip the work.",
     amazonBannerCta: "Get a Free Quote",
 
     // TrustStrip
@@ -1084,8 +1084,8 @@ export const translations = {
 
     // AmazonBanner
     amazonBannerBadge: "Amazon 2026",
-    amazonBannerTitle: "Amazon eliminó el prep in-house para FBA — los sellers ahora necesitan un centro externo",
-    amazonBannerSub: "Desde enero de 2026, los vendedores de FBA deben usar centros de preparación certificados para cumplir con los requisitos de Amazon. Estamos listos en Bay Area.",
+    amazonBannerTitle: "Amazon ya no prepara tu inventario FBA. Nosotros sí.",
+    amazonBannerSub: "Desde enero de 2026, los vendedores tienen que encargarse del prep y el etiquetado. Envíalo a nuestro equipo en Hayward y ahórrate el trabajo.",
     amazonBannerCta: "Obtener Cotización",
 
     // TrustStrip
