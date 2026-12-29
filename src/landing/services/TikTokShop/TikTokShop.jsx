@@ -7,6 +7,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import Navbar from '../../home/Navbar';
 import Header from './Header';
 import Advantages from './Advantages';
+import AmazonIntegration from './AmazonIntegration';
 import Pricing from './Pricing';
 import FreePackagingSection from './FreePackagingSection';
 import Request from './Request';
@@ -53,6 +54,7 @@ const TiktokShop = () => {
         <Navbar />
         <Header />
         <Advantages />
+        <AmazonIntegration />
         <Pricing />
         <Request />
         <YouTubeSection/>

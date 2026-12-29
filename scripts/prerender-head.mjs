@@ -30,6 +30,7 @@ async function main() {
   const { translations } = await import(
     "../src/landing/i18n/translations.js"
   );
+  const { legalDocs } = await import("../src/landing/legal/legalContent.js");
   const en = translations.en;
 
   const prepDescription =
@@ -99,6 +100,11 @@ async function main() {
         "Ecom Logistics blog: guides and news on Amazon FBA prep, 3PL fulfillment, TikTok Shop and freight to Amazon warehouses from Hayward, CA.",
       schema: localBusinessSchema,
     },
+    ...Object.values(legalDocs).map((doc) => ({
+      path: doc.path,
+      title: doc.en.seoTitle,
+      description: doc.en.seoDescription,
+    })),
   ];
 
   const indexPath = join(dist, "index.html");

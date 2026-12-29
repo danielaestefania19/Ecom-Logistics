@@ -2,7 +2,7 @@ import LogoPrincipal2 from "../../assets/LogoPrincipal2.png";
 import facebook from "../../assets/facebook.png";
 import instagram from "../../assets/instagram.png";
 import tiktokicono from "../../assets/tiktokicono.png";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
 import { SITE } from "../seo/siteData";
 
@@ -53,6 +53,12 @@ export default function Footer() {
                 <a onClick={handleNavigate("/about-us")} className="cursor-pointer">
                   {t("footerAbout")}
                 </a>
+              </li>
+              <li>
+                <Link to="/privacy-policy" className="hover:underline">{t("footerPrivacy")}</Link>
+              </li>
+              <li>
+                <Link to="/terms-of-service" className="hover:underline">{t("footerTerms")}</Link>
               </li>
             </ul>
           </div>

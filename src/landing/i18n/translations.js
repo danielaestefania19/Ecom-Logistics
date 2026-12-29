@@ -184,11 +184,27 @@ export const translations = {
     footerContact: "Contact Us",
     footerFindUs: "Find Us",
     footerRights: "All rights reserved",
+    footerPrivacy: "Privacy Policy",
+    footerTerms: "Terms of Service",
+
+    // AmazonIntegration (3PL page)
+    amazonIntegration: {
+      badge: "Coming soon",
+      title: "Amazon order integration",
+      intro: "Our client portal will let Amazon sellers securely connect their Seller Central account, so merchant-fulfilled orders reach our warehouse without manual entry.",
+      steps: [
+        { title: "Connect", text: "Authorize the connection from your Seller Central account. We never ask for your Amazon password." },
+        { title: "We fulfill", text: "Your merchant-fulfilled orders appear in the portal and our Hayward team picks, packs and ships them." },
+        { title: "Tracking goes back", text: "We send the carrier and tracking number back to Amazon when the order ships." },
+      ],
+      privacy: "We will use buyer information only to fulfill those orders.",
+      privacyLink: "Read our Privacy Policy",
+    },
 
     // AmazonBanner
     amazonBannerBadge: "Amazon 2026",
-    amazonBannerTitle: "Amazon no longer preps your FBA inventory. We do.",
-    amazonBannerSub: "Since January 2026, sellers have to handle prep and labeling on their own. Send it to our Hayward team and skip the work.",
+    amazonBannerTitle: "Amazon no longer offers FBA prep in the U.S.",
+    amazonBannerSub: "Since January 2026, sellers prep and label their own FBA inventory or hire a third party. Prep it yourself, or let our Hayward team handle it.",
     amazonBannerCta: "Get a Free Quote",
 
     // TrustStrip
@@ -1081,11 +1097,27 @@ export const translations = {
     footerContact: "Contáctanos",
     footerFindUs: "Encuéntranos",
     footerRights: "Todos los derechos reservados",
+    footerPrivacy: "Política de Privacidad",
+    footerTerms: "Términos de Servicio",
+
+    // AmazonIntegration (3PL page)
+    amazonIntegration: {
+      badge: "Próximamente",
+      title: "Integración de órdenes de Amazon",
+      intro: "Nuestro portal permitirá que los vendedores de Amazon conecten su cuenta de Seller Central de forma segura, para que las órdenes que despacha el vendedor lleguen a nuestro almacén sin captura manual.",
+      steps: [
+        { title: "Conecta", text: "Autoriza la conexión desde tu cuenta de Seller Central. Nunca te pedimos tu contraseña de Amazon." },
+        { title: "Nosotros despachamos", text: "Tus órdenes aparecen en el portal y nuestro equipo en Hayward las prepara, empaca y envía." },
+        { title: "El tracking regresa", text: "Al despachar, enviamos a Amazon el transportista y el número de tracking." },
+      ],
+      privacy: "Usaremos la información de los compradores solo para despachar esas órdenes.",
+      privacyLink: "Lee nuestra Política de Privacidad",
+    },
 
     // AmazonBanner
     amazonBannerBadge: "Amazon 2026",
-    amazonBannerTitle: "Amazon ya no prepara tu inventario FBA. Nosotros sí.",
-    amazonBannerSub: "Desde enero de 2026, los vendedores tienen que encargarse del prep y el etiquetado. Envíalo a nuestro equipo en Hayward y ahórrate el trabajo.",
+    amazonBannerTitle: "Amazon ya no ofrece prep para FBA en EE. UU.",
+    amazonBannerSub: "Desde enero de 2026, cada vendedor prepara y etiqueta su inventario FBA o contrata a un tercero. Hazlo por tu cuenta o déjalo en manos de nuestro equipo en Hayward.",
     amazonBannerCta: "Obtener Cotización",
 
     // TrustStrip
