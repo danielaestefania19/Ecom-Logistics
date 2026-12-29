@@ -189,7 +189,7 @@ export const translations = {
 
     // AmazonIntegration (3PL page)
     amazonIntegration: {
-      badge: "Coming soon",
+      badge: "Coming soon · January 2027",
       title: "Amazon order integration",
       intro: "Our client portal will let Amazon sellers securely connect their Seller Central account, so merchant-fulfilled orders reach our warehouse without manual entry.",
       steps: [
@@ -1102,7 +1102,7 @@ export const translations = {
 
     // AmazonIntegration (3PL page)
     amazonIntegration: {
-      badge: "Próximamente",
+      badge: "Próximamente · Enero 2027",
       title: "Integración de órdenes de Amazon",
       intro: "Nuestro portal permitirá que los vendedores de Amazon conecten su cuenta de Seller Central de forma segura, para que las órdenes que despacha el vendedor lleguen a nuestro almacén sin captura manual.",
       steps: [

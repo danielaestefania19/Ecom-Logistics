@@ -1,5 +1,5 @@
 // Privacy Policy and Terms of Service, EN + ES. Keep both languages in sync, and
-// update the provider list whenever the site or portal starts sharing data with a new service.
+// check the sharing categories whenever the site or portal starts sending data to a new kind of service.
 import { SITE } from "../seo/siteData.js";
 
 const { nap, legalName } = SITE;
@@ -30,12 +30,11 @@ ${legalName} ("we", "us") is a fulfillment and Amazon FBA prep company in Haywar
 
 We share information with companies that help us run the service, limited to what each one needs:
 
-- **Hosting and database:** Railway and Supabase.
-- **Payments and invoices:** Stripe.
-- **Email:** Resend.
-- **Shipment tracking:** EasyPost and the shipping carriers.
-- **Internal task management:** Asana.
-- **Analytics, advertising measurement, maps and video:** Google, including YouTube.
+- Website hosting, data storage and business software providers.
+- Payment and invoicing providers.
+- Email and communication providers.
+- Shipping carriers and shipment tracking providers.
+- Analytics, advertising, map and video providers, including Google.
 
 We may also share information when the law requires it, to protect our rights or the safety of others, or as part of a sale or merger of the business. We do not sell personal information for money.
 
@@ -98,12 +97,11 @@ ${legalName} ("nosotros") es una empresa de fulfillment y preparación para Amaz
 
 Compartimos información con empresas que nos ayudan a operar el servicio, limitada a lo que cada una necesita:
 
-- **Alojamiento y base de datos:** Railway y Supabase.
-- **Pagos y facturas:** Stripe.
-- **Correo:** Resend.
-- **Rastreo de envíos:** EasyPost y los transportistas.
-- **Gestión interna de tareas:** Asana.
-- **Analítica, medición de publicidad, mapas y video:** Google, incluido YouTube.
+- Proveedores de alojamiento web, almacenamiento de datos y software de gestión.
+- Proveedores de pagos y facturación.
+- Proveedores de correo y comunicación.
+- Transportistas y proveedores de rastreo de envíos.
+- Proveedores de analítica, publicidad, mapas y video, incluido Google.
 
 También podemos compartir información cuando la ley lo exija, para proteger nuestros derechos o la seguridad de otras personas, o como parte de una venta o fusión del negocio. No vendemos información personal por dinero.
 
