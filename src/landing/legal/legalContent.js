@@ -2,13 +2,13 @@
 // update the provider list whenever the site or portal starts sharing data with a new service.
 import { SITE } from "../seo/siteData.js";
 
-const { nap, name } = SITE;
+const { nap, legalName } = SITE;
 const address = `${nap.streetAddress}, ${nap.addressLocality}, ${nap.addressRegion} ${nap.postalCode}`;
 const email = `[${nap.email}](mailto:${nap.email})`;
 const phone = `[${nap.phone}](${nap.phoneHref})`;
 
 const privacyEn = `
-${name} ("we", "us") is a fulfillment and Amazon FBA prep company in Hayward, California. This policy explains what we collect through ecomlogisticsus.com and our client portal, why we collect it, and your choices.
+${legalName} ("we", "us") is a fulfillment and Amazon FBA prep company in Hayward, California. This policy explains what we collect through ecomlogisticsus.com and our client portal, why we collect it, and your choices.
 
 ## Information we collect
 
@@ -76,7 +76,7 @@ We will post any changes on this page and update the date above. Questions? Writ
 `;
 
 const privacyEs = `
-${name} ("nosotros") es una empresa de fulfillment y preparación para Amazon FBA en Hayward, California. Esta política explica qué información recopilamos en ecomlogisticsus.com y en nuestro portal de clientes, para qué la usamos y qué opciones tienes.
+${legalName} ("nosotros") es una empresa de fulfillment y preparación para Amazon FBA en Hayward, California. Esta política explica qué información recopilamos en ecomlogisticsus.com y en nuestro portal de clientes, para qué la usamos y qué opciones tienes.
 
 ## Información que recopilamos
 
@@ -144,7 +144,7 @@ Publicaremos cualquier cambio en esta página y actualizaremos la fecha de arrib
 `;
 
 const termsEn = `
-These terms apply to ecomlogisticsus.com and the client portal of ${name} ("we", "us"). By using them, you accept these terms. If you use them for a company, you confirm that you can accept these terms on its behalf.
+These terms apply to ecomlogisticsus.com and the client portal of ${legalName} ("we", "us"). By using them, you accept these terms. If you use them for a company, you confirm that you can accept these terms on its behalf.
 
 ## Our services
 
@@ -190,7 +190,7 @@ Our [Privacy Policy](/privacy-policy) explains how we handle personal informatio
 `;
 
 const termsEs = `
-Estos términos se aplican a ecomlogisticsus.com y al portal de clientes de ${name} ("nosotros"). Al usarlos, aceptas estos términos. Si los usas en nombre de una empresa, confirmas que puedes aceptarlos en su nombre.
+Estos términos se aplican a ecomlogisticsus.com y al portal de clientes de ${legalName} ("nosotros"). Al usarlos, aceptas estos términos. Si los usas en nombre de una empresa, confirmas que puedes aceptarlos en su nombre.
 
 ## Nuestros servicios
 

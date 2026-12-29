@@ -64,7 +64,7 @@ Language toggle is in the Navbar — no URL change, context-based.
 Always use these exact formats across the site and schema:
 
 - **Name:** Ecom Logistics
-- **Address:** 26250 Industrial Blvd, Hayward, CA 94545
+- **Address:** 25509 Industrial Blvd, Suite E3, Hayward, CA 94545
 - **Phone:** +1 (341) 208-9445
 - **Email:** *(confirm in Google Business Profile)*
 - **Canonical URL:** https://ecomlogisticsus.com

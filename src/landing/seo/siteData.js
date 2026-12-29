@@ -11,7 +11,7 @@ export const SITE = {
   // Brand. We use "Ecom Logistics US" in metadata to differentiate from the
   // established Canadian 3PL (ecomlogistics.ca).
   name: "Ecom Logistics",
-  legalName: "Ecom Logistics US",
+  legalName: "Ecom Logistics LLC",
   // EXACT verified name on Google Business Profile. Used as the LocalBusiness
   // schema name so the site entity matches the GBP listing 1:1 (NAP). Keep
   // every citation/directory identical to this string.

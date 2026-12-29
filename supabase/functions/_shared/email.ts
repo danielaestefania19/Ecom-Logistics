@@ -65,7 +65,7 @@ export function layout({ heading, paragraphs, rows, cta, footer }: Layout): stri
 ${paragraphs.map((p) => `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#374151">${p}</p>`).join("")}
 ${table}${button}
 </td></tr>
-<tr><td style="padding:16px 28px;background:#f9fafb;color:#9ca3af;font-size:12px;line-height:1.5">${footer}<br>Ecom Logistics · 26250 Industrial Blvd, Hayward, CA 94545</td></tr>
+<tr><td style="padding:16px 28px;background:#f9fafb;color:#9ca3af;font-size:12px;line-height:1.5">${footer}<br>Ecom Logistics · 25509 Industrial Blvd, Suite E3, Hayward, CA 94545</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -79,6 +79,6 @@ export function plainText({ heading, paragraphs, rows, cta }: Layout): string {
     ...(rows?.length ? ["", ...rows.map(([k, v]) => `${k}: ${v}`)] : []),
     ...(cta ? ["", `${cta.label}: ${cta.url}`] : []),
     "",
-    "Ecom Logistics · 26250 Industrial Blvd, Hayward, CA 94545",
+    "Ecom Logistics · 25509 Industrial Blvd, Suite E3, Hayward, CA 94545",
   ].join("\n");
 }
