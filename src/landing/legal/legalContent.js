@@ -148,7 +148,7 @@ These terms apply to ecomlogisticsus.com and the client portal of ${legalName} (
 
 ## Our services
 
-We provide Amazon FBA prep, storage, and pick, pack and ship services. Information on the website is general. The quote, order or signed agreement for your account sets the services, prices and timing that apply to you, and it prevails if it conflicts with these terms.
+We provide Amazon FBA prep, storage, and pick, pack and ship services. Information on the website is general. The quote, order or written agreement you have with us sets the services, prices and timing that apply to you, and it prevails if it conflicts with these terms.
 
 ## Your account
 
@@ -178,7 +178,7 @@ Do not use the website or portal to break the law, access other people's data, i
 
 ## Availability and liability
 
-We work to keep the website and portal available and accurate, but we provide them "as is" and cannot promise that they will be free of errors or interruptions. To the extent the law allows, we are not liable for indirect losses that result from using the website or portal. Responsibility for goods in our care is governed by your service agreement and applicable law.
+We work to keep the website and portal available and accurate, but we provide them "as is" and cannot promise that they will be free of errors or interruptions. To the extent the law allows, we are not liable for indirect losses that result from using the website or portal. Responsibility for goods in our care is governed by any written agreement you have with us and by applicable law.
 
 ## Governing law
 
@@ -194,7 +194,7 @@ Estos términos se aplican a ecomlogisticsus.com y al portal de clientes de ${le
 
 ## Nuestros servicios
 
-Ofrecemos preparación para Amazon FBA, almacenamiento, y preparación, empaque y envío de órdenes. La información del sitio es general. La cotización, orden o contrato firmado de tu cuenta define los servicios, precios y tiempos que te corresponden, y prevalece si contradice estos términos.
+Ofrecemos preparación para Amazon FBA, almacenamiento, y preparación, empaque y envío de órdenes. La información del sitio es general. La cotización, orden o acuerdo escrito que tengas con nosotros define los servicios, precios y tiempos que te corresponden, y prevalece si contradice estos términos.
 
 ## Tu cuenta
 
@@ -224,7 +224,7 @@ No uses el sitio ni el portal para infringir la ley, acceder a datos de otras pe
 
 ## Disponibilidad y responsabilidad
 
-Trabajamos para que el sitio y el portal estén disponibles y sean correctos, pero los ofrecemos "tal como están" y no podemos prometer que no tendrán errores o interrupciones. En la medida en que la ley lo permita, no respondemos por pérdidas indirectas derivadas del uso del sitio o del portal. La responsabilidad por la mercancía a nuestro cuidado se rige por tu contrato de servicio y la ley aplicable.
+Trabajamos para que el sitio y el portal estén disponibles y sean correctos, pero los ofrecemos "tal como están" y no podemos prometer que no tendrán errores o interrupciones. En la medida en que la ley lo permita, no respondemos por pérdidas indirectas derivadas del uso del sitio o del portal. La responsabilidad por la mercancía a nuestro cuidado se rige por el acuerdo escrito que tengas con nosotros, si lo hay, y por la ley aplicable.
 
 ## Ley aplicable
 
