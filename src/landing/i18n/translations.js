@@ -203,8 +203,8 @@ export const translations = {
 
     // AmazonBanner
     amazonBannerBadge: "Amazon 2026",
-    amazonBannerTitle: "Amazon no longer offers FBA prep in the U.S.",
-    amazonBannerSub: "Since January 2026, sellers prep and label their own FBA inventory or hire a third party. Prep it yourself, or let our Hayward team handle it.",
+    amazonBannerTitle: "Amazon no longer preps your FBA inventory. We do.",
+    amazonBannerSub: "Since January 2026, sellers have to handle prep and labeling on their own. Send it to our Hayward team and skip the work.",
     amazonBannerCta: "Get a Free Quote",
 
     // TrustStrip
@@ -1116,8 +1116,8 @@ export const translations = {
 
     // AmazonBanner
     amazonBannerBadge: "Amazon 2026",
-    amazonBannerTitle: "Amazon ya no ofrece prep para FBA en EE. UU.",
-    amazonBannerSub: "Desde enero de 2026, cada vendedor prepara y etiqueta su inventario FBA o contrata a un tercero. Hazlo por tu cuenta o déjalo en manos de nuestro equipo en Hayward.",
+    amazonBannerTitle: "Amazon ya no prepara tu inventario FBA. Nosotros sí.",
+    amazonBannerSub: "Desde enero de 2026, los vendedores tienen que encargarse del prep y el etiquetado. Envíalo a nuestro equipo en Hayward y ahórrate el trabajo.",
     amazonBannerCta: "Obtener Cotización",
 
     // TrustStrip
