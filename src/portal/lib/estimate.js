@@ -1,4 +1,4 @@
-import { pricingSections, VOLUME_TIERS } from "../../landing/pricing/pricingData";
+import { floorCents, pricingSections, VOLUME_TIERS } from "../../landing/pricing/pricingData";
 
 const RATE = Object.fromEntries(
   pricingSections.flatMap((s) => s.rows.filter((r) => r.id).map((r) => [r.id, r.price]))
@@ -8,8 +8,6 @@ export const PREP_TYPES = ["standard", "oversize", "polybag", "bubble", "bundle"
 export const EXTRAS = ["pallet", "pallet_wrap", "coupon_insert", "filler", "custom_label"];
 export const PACKAGING = ["small_medium_box", "large_box", "bubble_mailer", "poly_mailer"];
 
-// Same flooring as the public /pricing page, so the portal never quotes less discount than advertised.
-const floorCents = (n) => Math.floor(n * 100) / 100;
 const roundCents = (n) => Math.round(n * 100) / 100;
 
 export function volumeDiscount(units) {

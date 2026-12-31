@@ -140,4 +140,9 @@ describe("estimateMonth", () => {
     const est = estimateMonth({ shippedPackagings: Array(600).fill("large_box") });
     expect(est.lines[0].rate).toBe(3.15);
   });
+
+  it("keeps exact cents when a discount lands on a whole cent", () => {
+    const est = estimateMonth({ shippedPackagings: Array(1500).fill("small_medium_box") });
+    expect(est.lines[0].rate).toBe(2.55);
+  });
 });

@@ -14,7 +14,9 @@
 // EN/ES from LanguageContext.
 
 // Floor to the cent → guarantees the shown price honors the stated discount.
-export const money = (n) => `$${(Math.floor(n * 100) / 100).toFixed(2)}`;
+// The tiny epsilon keeps exact cents exact: 3 * 0.85 is 2.5499999… in floating point, not 2.55.
+export const floorCents = (n) => Math.floor(n * 100 + 1e-6) / 100;
+export const money = (n) => `$${floorCents(n).toFixed(2)}`;
 
 // Volume tiers applied to every "tiered" section.
 export const VOLUME_TIERS = {
