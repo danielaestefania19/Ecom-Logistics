@@ -131,9 +131,9 @@ describe("estimateMonth", () => {
       bins: 2,
       pallets: 1,
     });
-    // 2×2.50 + 1×1.60 + 2×10 + 1×45
+    // 2×3.00 + 1×1.60 + 2×10 + 1×45
     expect(est.orders).toBe(3);
-    expect(est.total).toBe(71.6);
+    expect(est.total).toBe(72.6);
   });
 
   it("applies the volume tier by monthly order count", () => {

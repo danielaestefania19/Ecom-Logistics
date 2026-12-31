@@ -101,7 +101,7 @@ export const pricingSections = [
       {
         id: "pick_small_medium_box",
         label: { en: "Small – Medium Box", es: "Caja Pequeña – Mediana" },
-        price: 2.5,
+        price: 3,
       },
       { id: "pick_large_box", label: { en: "Large Box", es: "Caja Grande" }, price: 3.5 },
       { id: "pick_bubble_mailer", label: { en: "Bubble Mailer", es: "Sobre Burbuja" }, price: 1.8 },
