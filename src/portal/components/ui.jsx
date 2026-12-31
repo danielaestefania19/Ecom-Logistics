@@ -22,12 +22,13 @@ export const Card = ({ title, action, children, className = "" }) => (
   </section>
 );
 
-export const Field = ({ label, hint, required, children }) => (
+export const Field = ({ label, hint, required, error, action, children }) => (
   <label className="block">
     <span className="block text-xs font-semibold text-gray-500 mb-1">
-      {label} {required && <span className="text-red-400">*</span>}
+      {label} {required && <span className="text-red-400">*</span>} {action}
     </span>
     {children}
+    {error && <span className="block text-[11px] text-red-600 mt-1">{error}</span>}
     {hint && <span className="block text-[11px] text-gray-400 mt-1">{hint}</span>}
   </label>
 );

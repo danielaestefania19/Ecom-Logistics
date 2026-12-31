@@ -7,9 +7,25 @@ import { useT } from "../i18n";
 import { estimateOrder, EXTRAS, PREP_TYPES } from "../lib/estimate";
 import { registerTracking, syncAsana, uploadOrderFile } from "../lib/orders";
 import { btnPrimary, btnSecondary, Card, ErrorBanner, Field, inputCls, PageHeader } from "../components/ui";
+import FnskuHelp from "../components/FnskuHelp";
+import { asinProblem, fnskuProblem } from "../lib/amazonCodes";
+import { normalizeCode } from "../lib/scan";
 import CompanyProfileForm from "../components/CompanyProfileForm";
 
 const emptyItem = () => ({ sku: "", fnsku: "", product_name: "", prep_type: "standard", expected_qty: "", custom_label: false });
+
+// What's wrong with each field of a prep line, as keys under newOrder.codes. Empty when it's ready.
+const prepProblems = (it) => {
+  const found = {
+    sku: asinProblem(it.sku),
+    fnsku: fnskuProblem(it.fnsku),
+    product_name: it.product_name.trim() ? null : "nameMissing",
+    expected_qty: Number(it.expected_qty) > 0 ? null : "unitsMissing",
+  };
+  return Object.fromEntries(Object.entries(found).filter(([, v]) => v));
+};
+
+const isBlank = (it) => ![it.sku, it.fnsku, it.product_name, it.expected_qty].some((v) => String(v).trim());
 
 const splitTracking = (text) =>
   [...new Set(text.split(/[\s,;]+/).map((s) => s.trim().toUpperCase()).filter(Boolean))];
@@ -42,6 +58,10 @@ const NewOrder = ({ orderType = "prep" }) => {
   const [clients, setClients] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [fnskuHelp, setFnskuHelp] = useState(null);
+  // Fields the person already left ("0.sku"); errors wait until then, or until they submit.
+  const [touched, setTouched] = useState({});
+  const [tried, setTried] = useState(false);
 
   useEffect(() => {
     if (!isStaff) return;
@@ -63,6 +83,19 @@ const NewOrder = ({ orderType = "prep" }) => {
     setItems((list) => list.map((it, i) => (i === idx ? { ...it, [key]: value } : it)));
   const toggleExtra = (x) =>
     set("extras", form.extras.includes(x) ? form.extras.filter((e) => e !== x) : [...form.extras, x]);
+
+  const fieldError = (it, idx, key) => {
+    if (is3pl || !(touched[`${idx}.${key}`] || tried)) return null;
+    if (isBlank(it) && items.some((i) => !isBlank(i))) return null;
+    const problem = prepProblems(it)[key];
+    return problem ? t(`newOrder.codes.${problem}`) : null;
+  };
+  const touch = (idx, key) => setTouched((x) => ({ ...x, [`${idx}.${key}`]: true }));
+  const removeItem = (idx) => {
+    setItems((l) => l.filter((_, i) => i !== idx));
+    setTouched({});
+    setFnskuHelp(null);
+  };
 
   // A SKU gets a custom label only while that extra is ticked.
   const wantsLabels = form.extras.includes("custom_label");
@@ -86,9 +119,12 @@ const NewOrder = ({ orderType = "prep" }) => {
     e.preventDefault();
     setError(null);
 
-    const lines = itemsToSend.filter((i) => i.sku.trim() || i.expected_qty);
+    setTried(true);
+    const lines = itemsToSend
+      .filter((i) => (is3pl ? i.sku.trim() || i.expected_qty : !isBlank(i)))
+      .map((i) => (is3pl ? i : { ...i, sku: normalizeCode(i.sku), fnsku: normalizeCode(i.fnsku) }));
     if (!lines.length) return setError(t(is3pl ? "newOrder.errors.noItems" : "newOrder.errors.noAsins"));
-    if (lines.some((i) => !i.sku.trim() || !(Number(i.expected_qty) > 0))) return setError(t(is3pl ? "newOrder.errors.badItem" : "newOrder.errors.badAsin"));
+    if (lines.some((i) => (is3pl ? !i.sku.trim() || !(Number(i.expected_qty) > 0) : Object.keys(prepProblems(i)).length))) return setError(t(is3pl ? "newOrder.errors.badItem" : "newOrder.errors.badAsin"));
     if (!is3pl && wantsLabels && !lines.some((i) => i.custom_label)) return setError(t("newOrder.errors.customLabel"));
     if (isStaff && !form.client_id) return setError(t("newOrder.errors.noClient"));
     if (!form.declaration_accepted || !form.signer_name.trim()) return setError(t("newOrder.errors.declaration"));
@@ -197,10 +233,10 @@ const NewOrder = ({ orderType = "prep" }) => {
           >
             <div className="space-y-4">
               {items.map((it, idx) => (
-                <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-3 items-end border-b border-gray-100 pb-4 last:border-0 last:pb-0">
+                <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-3 items-start border-b border-gray-100 pb-4 last:border-0 last:pb-0">
                   <div className="col-span-2 sm:col-span-3">
-                    <Field label={t(is3pl ? "item.sku" : "item.asin")} required>
-                      <input className={inputCls} value={it.sku} onChange={(e) => setItem(idx, "sku", e.target.value)} placeholder={is3pl ? undefined : "B0…"} />
+                    <Field label={t(is3pl ? "item.sku" : "item.asin")} required error={fieldError(it, idx, "sku")}>
+                      <input className={inputCls} value={it.sku} onChange={(e) => setItem(idx, "sku", e.target.value)} onBlur={() => touch(idx, "sku")} placeholder={is3pl ? undefined : "B0…"} />
                     </Field>
                   </div>
                   {is3pl ? (
@@ -212,8 +248,27 @@ const NewOrder = ({ orderType = "prep" }) => {
                   ) : (
                     <>
                       <div className="sm:col-span-3">
-                        <Field label={t("item.fnsku")}>
-                          <input className={inputCls} value={it.fnsku} onChange={(e) => setItem(idx, "fnsku", e.target.value)} placeholder="X00…" />
+                        <Field
+                          label={t("item.fnsku")}
+                          required
+                          error={fieldError(it, idx, "fnsku")}
+                          action={
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setFnskuHelp(fnskuHelp === idx ? null : idx);
+                              }}
+                              aria-label={t("fnskuHelp.button")}
+                              aria-expanded={fnskuHelp === idx}
+                              title={t("fnskuHelp.button")}
+                              className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-third text-white text-[10px] leading-none font-bold align-middle hover:bg-primary"
+                            >
+                              ?
+                            </button>
+                          }
+                        >
+                          <input className={inputCls} value={it.fnsku} onChange={(e) => setItem(idx, "fnsku", e.target.value)} onBlur={() => touch(idx, "fnsku")} placeholder="X00…" />
                         </Field>
                       </div>
                       <div className="sm:col-span-3">
@@ -228,7 +283,7 @@ const NewOrder = ({ orderType = "prep" }) => {
                     </>
                   )}
                   <div className="sm:col-span-2">
-                    <Field label={!is3pl && it.prep_type === "bundle" ? t("item.bundles") : t("item.units")} required>
+                    <Field label={!is3pl && it.prep_type === "bundle" ? t("item.bundles") : t("item.units")} required error={fieldError(it, idx, "expected_qty")}>
                       <input
                         className={inputCls}
                         type="number"
@@ -236,14 +291,15 @@ const NewOrder = ({ orderType = "prep" }) => {
                         inputMode="numeric"
                         value={it.expected_qty}
                         onChange={(e) => setItem(idx, "expected_qty", e.target.value)}
+                        onBlur={() => touch(idx, "expected_qty")}
                       />
                     </Field>
                   </div>
-                  <div className="col-span-2 sm:col-span-1 flex sm:justify-end">
+                  <div className="col-span-2 sm:col-span-1 flex sm:justify-end sm:pt-5">
                     {items.length > 1 && (
                       <button
                         type="button"
-                        onClick={() => setItems((l) => l.filter((_, i) => i !== idx))}
+                        onClick={() => removeItem(idx)}
                         className="text-xs text-gray-400 hover:text-red-500 py-2.5"
                         aria-label={t(is3pl ? "newOrder.removeSku" : "newOrder.removeAsin")}
                       >
@@ -252,14 +308,19 @@ const NewOrder = ({ orderType = "prep" }) => {
                     )}
                   </div>
                   {!is3pl && (
-                    <div className="col-span-2 sm:col-span-12">
-                      <input
-                        className={inputCls}
-                        value={it.product_name}
-                        onChange={(e) => setItem(idx, "product_name", e.target.value)}
-                        placeholder={t("item.productNamePlaceholder")}
-                      />
-                    </div>
+                    <>
+                      {fnskuHelp === idx && <FnskuHelp onClose={() => setFnskuHelp(null)} />}
+                      <div className="col-span-2 sm:col-span-12">
+                        <Field label={t("item.productName")} required error={fieldError(it, idx, "product_name")}>
+                          <input
+                            className={inputCls}
+                            value={it.product_name}
+                            onChange={(e) => setItem(idx, "product_name", e.target.value)}
+                            onBlur={() => touch(idx, "product_name")}
+                          />
+                        </Field>
+                      </div>
+                    </>
                   )}
                 </div>
               ))}
@@ -324,8 +385,8 @@ const NewOrder = ({ orderType = "prep" }) => {
               </fieldset>
               <fieldset>
                 <legend className="text-xs font-semibold text-gray-500 mb-2">{t("order.shipmentCreator")}</legend>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {["customer", "ecom_seller_central", "ecom_scanpower"].map((c) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {["customer", "ecom_seller_central"].map((c) => (
                     <label key={c} className={`cursor-pointer px-4 py-3 rounded-xl border text-sm ${form.shipment_creator === c ? "border-third bg-third/5 text-third font-semibold" : "border-gray-200 text-gray-600"}`}>
                       <input type="radio" className="sr-only" name="shipment_creator" checked={form.shipment_creator === c} onChange={() => set("shipment_creator", c)} />
                       {t(`shipmentCreator.${c}`)}

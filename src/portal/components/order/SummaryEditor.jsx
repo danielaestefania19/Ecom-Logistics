@@ -6,7 +6,8 @@ import { syncAsana } from "../../lib/orders";
 import { btnPrimary, btnSecondary, ErrorBanner, Field, inputCls } from "../ui";
 
 const SHIP_METHODS = ["spd", "ltl"];
-const CREATORS = ["customer", "ecom_seller_central", "ecom_scanpower"];
+// ScanPower is retired; it is only offered on older orders that already have it.
+const creatorsFor = (order) => ["customer", "ecom_seller_central", ...(order.shipment_creator === "ecom_scanpower" ? ["ecom_scanpower"] : [])];
 const STORAGE = ["none", "1m", "2m", "3m_plus"];
 const SHIPMENTS = ["single", "multiple"];
 
@@ -122,7 +123,7 @@ const SummaryEditor = ({ order, onDone }) => {
       {prep && (
         <>
           <Field label={t("order.shipMethod")}>{select("ship_method", SHIP_METHODS, "shipMethod")}</Field>
-          <Field label={t("order.shipmentCreator")}>{select("shipment_creator", CREATORS, "shipmentCreator")}</Field>
+          <Field label={t("order.shipmentCreator")}>{select("shipment_creator", creatorsFor(order), "shipmentCreator")}</Field>
           <Field label={t("order.storage")}>{select("storage_requested", STORAGE, "storage")}</Field>
           <div>
             <span className="block text-xs font-semibold text-gray-500 mb-1">{t("order.extras")}</span>
