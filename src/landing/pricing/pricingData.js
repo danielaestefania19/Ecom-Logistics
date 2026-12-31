@@ -236,10 +236,6 @@ export const pricingSections = [
         ...flat(0.3, { en: "/unit", es: "/unidad" }),
       },
       {
-        label: { en: "Account / Database Setup", es: "Configuración de Cuenta / Base de Datos" },
-        ...flat(400, { en: " one-time", es: " único" }),
-      },
-      {
         label: { en: "Personalized Box", es: "Caja Personalizada" },
         price: { en: "Contact Sales", es: "Consultar" },
       },
