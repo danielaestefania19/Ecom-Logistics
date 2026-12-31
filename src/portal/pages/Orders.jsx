@@ -5,6 +5,7 @@ import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
 import { orderCode, orderUnits, subscribeToChanges } from "../lib/orders";
 import { btnPrimary, ErrorBanner, PageHeader, Spinner, StageBadge, TrackingBadge } from "../components/ui";
+import NewOrderButtons from "../components/NewOrderButtons";
 
 const DONE = new Set(["paid", "cancelled"]);
 
@@ -73,7 +74,7 @@ const Orders = () => {
       <PageHeader
         title={isStaff ? t("orders.allTitle") : t("orders.title")}
         subtitle={t("orders.subtitle")}
-        action={<Link to="/portal/orders/new" className={btnPrimary}>+ {t("orders.new")}</Link>}
+        action={isStaff ? <Link to="/portal/orders/new" className={btnPrimary}>+ {t("orders.new")}</Link> : <NewOrderButtons />}
       />
 
       <div className="flex gap-2 mb-4">
@@ -96,7 +97,9 @@ const Orders = () => {
           {tab === "active" && (
             <>
               <p className="text-gray-400 text-sm max-w-xs mx-auto">{t("orders.emptyHint")}</p>
-              <Link to="/portal/orders/new" className={`${btnPrimary} mt-5`}>{t("orders.new")}</Link>
+              <div className="mt-5 flex justify-center">
+                {isStaff ? <Link to="/portal/orders/new" className={btnPrimary}>{t("orders.new")}</Link> : <NewOrderButtons />}
+              </div>
             </>
           )}
         </div>

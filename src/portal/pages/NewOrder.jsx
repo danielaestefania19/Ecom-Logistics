@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import PropTypes from "prop-types";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
@@ -13,13 +14,14 @@ const emptyItem = () => ({ sku: "", fnsku: "", product_name: "", prep_type: "sta
 const splitTracking = (text) =>
   [...new Set(text.split(/[\s,;]+/).map((s) => s.trim().toUpperCase()).filter(Boolean))];
 
-const NewOrder = () => {
+// Clients choose the order type with the button they click; staff switch it in the form.
+const NewOrder = ({ orderType = "prep" }) => {
   const { t, fmtMoney } = useT();
   const { role, clientProfile } = useAuth();
   const navigate = useNavigate();
   const isStaff = role === "staff" || role === "admin";
 
-  const [type, setType] = useState("prep");
+  const [type, setType] = useState(orderType);
   const [items, setItems] = useState([emptyItem()]);
   const [form, setForm] = useState({
     client_id: "",
@@ -134,6 +136,8 @@ const NewOrder = () => {
     navigate(`/portal/orders/${orderId}?created=1${uploadFailed ? "&uploadFailed=1" : ""}`, { replace: true });
   };
 
+  if (!isStaff && orderType === "3pl" && !canDo3pl) return <Navigate to="/portal/fulfillment/new" replace />;
+
   // Clients complete their company profile once before the first order.
   if (!isStaff && clientProfile && !clientProfile.profile_completed_at) {
     return (
@@ -149,7 +153,7 @@ const NewOrder = () => {
       <PageHeader
         title={is3pl ? t("newOrder.title3pl") : t("newOrder.title")}
         subtitle={is3pl ? t("newOrder.subtitle3pl") : t("newOrder.subtitle")}
-        action={<Link to="/portal/orders" className={btnSecondary}>{t("common.cancel")}</Link>}
+        action={<Link to={!isStaff && is3pl ? "/portal/inventory" : "/portal/orders"} className={btnSecondary}>{t("common.cancel")}</Link>}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -169,7 +173,7 @@ const NewOrder = () => {
             </Card>
           )}
 
-          {canDo3pl && (
+          {isStaff && canDo3pl && (
             <Card title={t("newOrder.typeSection")}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {["prep", "3pl"].map((k) => (
@@ -457,5 +461,9 @@ const NewOrder = () => {
     </form>
   );
 };
+
+NewOrder.propTypes = { orderType: PropTypes.oneOf(["prep", "3pl"]) };
+
+export const SendInventory = () => <NewOrder orderType="3pl" />;
 
 export default NewOrder;

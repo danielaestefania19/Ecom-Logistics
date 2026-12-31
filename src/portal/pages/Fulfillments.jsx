@@ -59,11 +59,13 @@ const Fulfillments = () => {
         title={t("fulfillment.title")}
         subtitle={isStaff ? t("fulfillment.subtitleStaff") : t("fulfillment.subtitleClient")}
         action={
-          isStaff && (
+          isStaff ? (
             <div className="flex flex-wrap gap-2">
               <Link to="/portal/ops/picklist" className={btnSecondary}>{t("nav.pickList")}</Link>
               <Link to="/portal/fulfillment/new" className={btnPrimary}>+ {t("fulfillment.new")}</Link>
             </div>
+          ) : (
+            <Link to="/portal/fulfillment/new" className={btnPrimary}>+ {t("nav.newPickPack")}</Link>
           )
         }
       />

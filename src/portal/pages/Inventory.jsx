@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
@@ -287,7 +288,13 @@ const Inventory = () => {
       <PageHeader
         title={t("inventory.title")}
         subtitle={t("inventory.subtitle")}
-        action={isStaff && <ClientPicker clients={staffClients} value={clientId} onChange={setClientId} />}
+        action={
+          isStaff ? (
+            <ClientPicker clients={staffClients} value={clientId} onChange={setClientId} />
+          ) : (
+            <Link to="/portal/inventory/send" className={btnPrimary}>+ {t("fulfillment.client.sendInventory")}</Link>
+          )
+        }
       />
 
       {isStaff && !clientId && <p className="text-sm text-gray-400">{t("inventory.pickClient")}</p>}

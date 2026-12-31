@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabaseClient";
+import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
 import { PACKAGING } from "../lib/estimate";
 import { groupOrders, parseCsv } from "../lib/csv";
 import { uploadFulfillmentFile } from "../lib/orders";
 import { useThreePlClients } from "../lib/useThreePlClients";
-import { btnPrimary, btnSecondary, Card, ClientPicker, ErrorBanner, Field, inputCls, PageHeader } from "../components/ui";
+import { btnPrimary, btnSecondary, Card, ClientPicker, ErrorBanner, Field, inputCls, PageHeader, Spinner } from "../components/ui";
 
 const CHANNELS = ["shopify", "tiktok", "amazon", "other"];
 
 const createFulfillment = (order, lines) =>
   supabase.rpc("create_fulfillment_order", { p_order: order, p_lines: lines });
 
-function ManualForm({ clientId, products }) {
+function ManualForm({ clientId, products, isStaff }) {
   const { t } = useT();
   const navigate = useNavigate();
   const [form, setForm] = useState({
@@ -41,6 +42,7 @@ function ManualForm({ clientId, products }) {
     const valid = lines.filter((l) => l.product_id && Number(l.qty) > 0);
     if (!valid.length) return setError(t("fulfillment.errors.noLines"));
     if (!form.recipient_name.trim()) return setError(t("fulfillment.errors.noRecipient"));
+    if (!isStaff && !form.ship_to.trim() && !labels.length) return setError(t("fulfillment.client.needAddress"));
     setBusy(true);
     const { data: id, error: err } = await createFulfillment(
       { ...form, client_id: clientId },
@@ -139,7 +141,7 @@ function ManualForm({ clientId, products }) {
       <div className="space-y-6">
         <Card title={t("fulfillment.label")}>
           <div className="space-y-4">
-            <Field label={t("fulfillment.labelFile")} hint={t("fulfillment.labelHint")}>
+            <Field label={t("fulfillment.labelFile")} hint={t(isStaff ? "fulfillment.labelHint" : "fulfillment.client.labelHint")}>
               <input
                 type="file"
                 multiple
@@ -168,7 +170,7 @@ function ManualForm({ clientId, products }) {
   );
 }
 
-function CsvImport({ clientId, products }) {
+function CsvImport({ clientId, products, isStaff }) {
   const { t } = useT();
   const [channel, setChannel] = useState("shopify");
   const [packaging, setPackaging] = useState("small_medium_box");
@@ -239,7 +241,7 @@ function CsvImport({ clientId, products }) {
   return (
     <div className="space-y-6">
       <Card title={t("fulfillment.csv.title")}>
-        <p className="text-sm text-gray-500 mb-4">{t("fulfillment.csv.help")}</p>
+        <p className="text-sm text-gray-500 mb-4">{t(isStaff ? "fulfillment.csv.help" : "fulfillment.client.csvHelp")}</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
           <Field label={t("fulfillment.channel")}>
             <select className={inputCls} value={channel} onChange={(e) => setChannel(e.target.value)}>
@@ -306,15 +308,34 @@ function CsvImport({ clientId, products }) {
   );
 }
 
+function NotActive() {
+  const { t } = useT();
+  return (
+    <Card title={t("fulfillment.client.inactiveTitle")}>
+      <p className="text-sm text-gray-600 mb-4">{t("fulfillment.client.inactiveText")}</p>
+      <p className="text-sm">
+        <a href="tel:+13412089445" className="text-third font-medium hover:underline">+1 (341) 208-9445</a>
+        {" · "}
+        <a href="mailto:sales@ecomlogisticsus.com" className="text-third font-medium hover:underline">sales@ecomlogisticsus.com</a>
+      </p>
+    </Card>
+  );
+}
+
 const NewFulfillment = () => {
   const { t } = useT();
-  const clients = useThreePlClients(true);
-  const [clientId, setClientId] = useState("");
+  const { user, role, clientProfile } = useAuth();
+  const isStaff = role === "staff" || role === "admin";
+  const active = isStaff || !!clientProfile?.services?.includes("3pl");
+  const clients = useThreePlClients(isStaff);
+  const [pickedClient, setPickedClient] = useState("");
+  const clientId = isStaff ? pickedClient : user?.id;
   const [mode, setMode] = useState("manual");
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState(null);
 
   useEffect(() => {
-    if (!clientId) return setProducts([]);
+    setProducts(null);
+    if (!clientId || !active) return;
     supabase
       .from("inventory_levels")
       .select("*")
@@ -322,34 +343,47 @@ const NewFulfillment = () => {
       .eq("active", true)
       .order("sku")
       .then(({ data }) => setProducts(data ?? []));
-  }, [clientId]);
+  }, [clientId, active]);
 
   return (
     <div className="max-w-5xl">
       <PageHeader
-        title={t("fulfillment.newTitle")}
-        subtitle={t("fulfillment.newSubtitle")}
-        action={<Link to="/portal/fulfillment" className={btnSecondary}>{t("common.cancel")}</Link>}
+        title={t(isStaff ? "fulfillment.newTitle" : "fulfillment.client.title")}
+        subtitle={t(isStaff ? "fulfillment.newSubtitle" : "fulfillment.client.subtitle")}
+        action={<Link to={active ? "/portal/fulfillment" : "/portal/orders"} className={btnSecondary}>{t("common.cancel")}</Link>}
       />
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <ClientPicker clients={clients} value={clientId} onChange={setClientId} />
-        {["manual", "csv"].map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMode(m)}
-            className={`text-sm font-semibold px-4 py-2 rounded-full transition ${mode === m ? "bg-primary text-white" : "bg-white border border-gray-200 text-gray-600"}`}
-          >
-            {t(`fulfillment.mode.${m}`)}
-          </button>
-        ))}
-      </div>
-      {!clientId ? (
-        <p className="text-sm text-gray-400">{t("fulfillment.pickClientFirst")}</p>
-      ) : mode === "manual" ? (
-        <ManualForm key={clientId} clientId={clientId} products={products} />
+      {!active ? (
+        <NotActive />
+      ) : !isStaff && products?.length === 0 ? (
+        <Card title={t("inventory.title")}>
+          <p className="text-sm text-gray-600 mb-4">{t("fulfillment.client.noProducts")}</p>
+          <Link to="/portal/inventory/send" className={btnPrimary}>{t("fulfillment.client.sendInventory")}</Link>
+        </Card>
       ) : (
-        <CsvImport key={clientId} clientId={clientId} products={products} />
+        <>
+          <div className="flex flex-wrap items-center gap-3 mb-6">
+            {isStaff && <ClientPicker clients={clients} value={clientId} onChange={setPickedClient} />}
+            {["manual", "csv"].map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                className={`text-sm font-semibold px-4 py-2 rounded-full transition ${mode === m ? "bg-primary text-white" : "bg-white border border-gray-200 text-gray-600"}`}
+              >
+                {t(`fulfillment.mode.${m}`)}
+              </button>
+            ))}
+          </div>
+          {!clientId ? (
+            <p className="text-sm text-gray-400">{t("fulfillment.pickClientFirst")}</p>
+          ) : !products ? (
+            <Spinner />
+          ) : mode === "manual" ? (
+            <ManualForm key={clientId} clientId={clientId} products={products} isStaff={isStaff} />
+          ) : (
+            <CsvImport key={clientId} clientId={clientId} products={products} isStaff={isStaff} />
+          )}
+        </>
       )}
     </div>
   );

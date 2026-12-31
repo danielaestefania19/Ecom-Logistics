@@ -7,7 +7,7 @@ import { needsAttention, OPEN_LEAD } from "../lib/leads";
 import { subscribeToChanges } from "../lib/orders";
 
 const icon = (d) => (
-  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     {d}
   </svg>
 );
@@ -15,7 +15,6 @@ const icon = (d) => (
 const ICONS = {
   plus: icon(<path d="M12 5v14M5 12h14" />),
   box: icon(<><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12" /></>),
-  grid: icon(<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>),
   card: icon(<><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></>),
   board: icon(<><rect x="3" y="3" width="5" height="18" rx="1" /><rect x="10" y="3" width="5" height="12" rx="1" /><rect x="17" y="3" width="4" height="8" rx="1" /></>),
   truck: icon(<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8zM5.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />),
@@ -29,11 +28,11 @@ const ICONS = {
 };
 
 const CLIENT_NAV = [
-  { to: "/portal/orders/new", key: "nav.newOrder", icon: "plus" },
+  { to: "/portal/orders/new", key: "nav.newPrepOrder", icon: "plus" },
+  { to: "/portal/fulfillment/new", key: "nav.newPickPack", icon: "plus" },
   { to: "/portal/orders", key: "nav.myOrders", icon: "box", end: true },
   { to: "/portal/inventory", key: "nav.inventory", icon: "stack", only3pl: true },
   { to: "/portal/fulfillment", key: "nav.fulfillment", icon: "send", only3pl: true, end: true },
-  { to: "/portal/services", key: "nav.services", icon: "grid" },
   { to: "/portal/billing", key: "nav.billing", icon: "card" },
   { to: "/portal/profile", key: "nav.profile", icon: "building" },
 ];

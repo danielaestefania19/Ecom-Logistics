@@ -19,9 +19,8 @@ import ProtectedRoute   from "./portal/ProtectedRoute.jsx";
 import Login            from "./portal/pages/Login.jsx";
 import SetPassword      from "./portal/pages/SetPassword.jsx";
 import PortalLayout     from "./portal/components/PortalLayout.jsx";
-import ServiceRequest   from "./portal/pages/ServiceRequest.jsx";
 import Orders           from "./portal/pages/Orders.jsx";
-import NewOrder         from "./portal/pages/NewOrder.jsx";
+import NewOrder, { SendInventory } from "./portal/pages/NewOrder.jsx";
 import OrderDetail      from "./portal/pages/OrderDetail.jsx";
 import Billing          from "./portal/pages/Billing.jsx";
 import Admin            from "./portal/pages/Admin.jsx";
@@ -87,14 +86,15 @@ function App() {
           <Route path="/portal/login"         element={<Login />} />
           <Route path="/portal/set-password"  element={<SetPassword />} />
           <Route path="/portal"               element={<ProtectedRoute><PortalHome /></ProtectedRoute>} />
-          <Route path="/portal/services"      element={<PortalPages Page={ServiceRequest} />} />
+          <Route path="/portal/services"      element={<Navigate to="/portal/orders" replace />} />
           <Route path="/portal/orders"        element={<PortalPages Page={Orders} />} />
           <Route path="/portal/orders/new"    element={<PortalPages Page={NewOrder} />} />
           <Route path="/portal/orders/:id"    element={<PortalPages Page={OrderDetail} />} />
           <Route path="/portal/billing"       element={<PortalPages Page={Billing} />} />
           <Route path="/portal/inventory"     element={<PortalPages Page={Inventory} />} />
+          <Route path="/portal/inventory/send" element={<PortalPages Page={SendInventory} />} />
           <Route path="/portal/fulfillment"   element={<PortalPages Page={Fulfillments} />} />
-          <Route path="/portal/fulfillment/new" element={<PortalPages Page={NewFulfillment} roles={STAFF} />} />
+          <Route path="/portal/fulfillment/new" element={<PortalPages Page={NewFulfillment} />} />
           <Route path="/portal/fulfillment/:id" element={<PortalPages Page={FulfillmentDetail} />} />
           <Route path="/portal/ops/picklist"  element={<PortalPages Page={PickList} roles={STAFF} />} />
           <Route path="/portal/leads"         element={<PortalPages Page={Leads} roles={STAFF} />} />
