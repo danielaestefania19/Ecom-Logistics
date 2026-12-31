@@ -14,10 +14,10 @@ describe("asinProblem", () => {
 });
 
 describe("fnskuProblem", () => {
-  it("accepts X00 codes only", () => {
+  it("accepts X00 codes, and ASINs for products on the manufacturer barcode", () => {
     expect(fnskuProblem("x001ab2cd3")).toBe(null);
     expect(fnskuProblem("")).toBe("fnskuMissing");
-    expect(fnskuProblem("B0CXYZ1234")).toBe("fnskuIsAsin");
+    expect(fnskuProblem("B0CXYZ1234")).toBe(null);
     for (const bad of ["X001AB2CD34", "X001AB2CD", "X101AB2CD3", "012345678905"]) expect(fnskuProblem(bad)).toBe("fnskuBad");
   });
 });

@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
-import { estimateOrder, EXTRAS, PREP_TYPES } from "../lib/estimate";
+import { estimateOrder, PREP_TYPES } from "../lib/estimate";
 import { registerTracking, syncAsana, uploadOrderFile } from "../lib/orders";
 import { btnPrimary, btnSecondary, Card, ErrorBanner, Field, inputCls, PageHeader } from "../components/ui";
 import FnskuHelp from "../components/FnskuHelp";
@@ -12,7 +12,7 @@ import { asinProblem, fnskuProblem } from "../lib/amazonCodes";
 import { normalizeCode } from "../lib/scan";
 import CompanyProfileForm from "../components/CompanyProfileForm";
 
-const emptyItem = () => ({ sku: "", fnsku: "", product_name: "", prep_type: "standard", expected_qty: "", custom_label: false, fnsku_file: null });
+const emptyItem = () => ({ sku: "", fnsku: "", product_name: "", prep_type: "standard", expected_qty: "", fnsku_file: null });
 
 // What's wrong with each field of a prep line, as keys under newOrder.codes. Empty when it's ready.
 const prepProblems = (it) => {
@@ -51,8 +51,6 @@ const NewOrder = ({ orderType = "prep" }) => {
     pallets: "",
     ship_method: "spd",
     shipment_creator: "customer",
-    storage_requested: "none",
-    extras: [],
     client_notes: "",
     declaration_accepted: false,
     signer_name: clientProfile?.full_name ?? "",
@@ -84,8 +82,6 @@ const NewOrder = ({ orderType = "prep" }) => {
   const is3pl = type === "3pl" && canDo3pl;
   const setItem = (idx, key, value) =>
     setItems((list) => list.map((it, i) => (i === idx ? { ...it, [key]: value } : it)));
-  const toggleExtra = (x) =>
-    set("extras", form.extras.includes(x) ? form.extras.filter((e) => e !== x) : [...form.extras, x]);
 
   const fieldError = (it, idx, key) => {
     if (is3pl || !(touched[`${idx}.${key}`] || tried)) return null;
@@ -100,22 +96,14 @@ const NewOrder = ({ orderType = "prep" }) => {
     setFnskuHelp(null);
   };
 
-  // A SKU gets a custom label only while that extra is ticked.
-  const wantsLabels = form.extras.includes("custom_label");
-  const itemsToSend = useMemo(
-    () => items.map((i) => ({ ...i, custom_label: wantsLabels && i.custom_label })),
-    [items, wantsLabels]
-  );
-
   const estimate = useMemo(
     () =>
       estimateOrder({
-        items: is3pl ? [] : itemsToSend,
+        items: is3pl ? [] : items,
         totalCases: Number(form.total_cases) || 0,
         pallets: Number(form.pallets) || 0,
-        extras: form.extras,
       }),
-    [is3pl, itemsToSend, form.total_cases, form.pallets, form.extras]
+    [is3pl, items, form.total_cases, form.pallets]
   );
 
   const submit = async (e) => {
@@ -123,12 +111,11 @@ const NewOrder = ({ orderType = "prep" }) => {
     setError(null);
 
     setTried(true);
-    const lines = itemsToSend
+    const lines = items
       .filter((i) => (is3pl ? i.sku.trim() || i.expected_qty : !isBlank(i)))
       .map((i) => (is3pl ? i : { ...i, sku: normalizeCode(i.sku), fnsku: normalizeCode(i.fnsku) }));
     if (!lines.length) return setError(t(is3pl ? "newOrder.errors.noItems" : "newOrder.errors.noAsins"));
     if (lines.some((i) => (is3pl ? !i.sku.trim() || !(Number(i.expected_qty) > 0) : Object.keys(prepProblems(i)).length))) return setError(t(is3pl ? "newOrder.errors.badItem" : "newOrder.errors.badAsin"));
-    if (!is3pl && wantsLabels && !lines.some((i) => i.custom_label)) return setError(t("newOrder.errors.customLabel"));
     if (isStaff && !form.client_id) return setError(t("newOrder.errors.noClient"));
     if (!form.declaration_accepted || !form.signer_name.trim()) return setError(t("newOrder.errors.declaration"));
 
@@ -142,8 +129,9 @@ const NewOrder = ({ orderType = "prep" }) => {
         ship_method: form.ship_method,
         total_cases: Number(form.total_cases) || 0,
         pallets: Number(form.pallets) || 0,
-        extras: form.extras,
-        storage_requested: form.storage_requested,
+        // Extras and storage are set by our team on the order page.
+        extras: [],
+        storage_requested: "none",
         eta: form.eta || null,
         client_notes: form.client_notes,
         estimated_cost: estimate.total || null,
@@ -151,8 +139,8 @@ const NewOrder = ({ orderType = "prep" }) => {
         signer_name: form.signer_name,
         inbound_shipments: form.inbound_shipments,
       },
-      p_items: lines.map(({ sku, fnsku, product_name, prep_type, expected_qty, custom_label }) => ({
-        sku, fnsku, product_name, prep_type, expected_qty: Number(expected_qty), custom_label,
+      p_items: lines.map(({ sku, fnsku, product_name, prep_type, expected_qty }) => ({
+        sku, fnsku, product_name, prep_type, expected_qty: Number(expected_qty),
       })),
       p_tracking: tracking,
     });
@@ -438,55 +426,14 @@ const NewOrder = ({ orderType = "prep" }) => {
             </div>
           </Card>
 
-          <Card title={t("newOrder.services")}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-              {EXTRAS.map((x) => (
-                <label key={x} className="flex items-center gap-3 text-sm text-gray-700 cursor-pointer">
-                  <input type="checkbox" className="w-4 h-4 accent-third" checked={form.extras.includes(x)} onChange={() => toggleExtra(x)} />
-                  {t(`extras.${x}`)}
-                </label>
-              ))}
-            </div>
-            {wantsLabels && (
-              <div className="mb-5 p-4 bg-gray-50 rounded-xl">
-                <p className="text-sm font-semibold text-primary">{t("newOrder.customLabelWhich")}</p>
-                <p className="text-xs text-gray-500 mb-3">{t("newOrder.customLabelHint")}</p>
-                {items.some((i) => i.sku.trim()) ? (
-                  <div className="space-y-2">
-                    {items.map((it, idx) =>
-                      it.sku.trim() ? (
-                        <label key={idx} className="flex items-center gap-3 text-sm text-gray-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            className="w-4 h-4 accent-third"
-                            checked={it.custom_label}
-                            onChange={(e) => setItem(idx, "custom_label", e.target.checked)}
-                          />
-                          <span className="font-semibold">{it.sku}</span>
-                          {Number(it.expected_qty) > 0 && <span className="text-gray-400">{t("orders.units", { n: Number(it.expected_qty) })}</span>}
-                        </label>
-                      ) : null
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-xs text-amber-700">{t("newOrder.customLabelNoSkus")}</p>
-                )}
-              </div>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label={t("order.storage")}>
-                <select className={inputCls} value={form.storage_requested} onChange={(e) => set("storage_requested", e.target.value)}>
-                  {["none", "1m", "2m", "3m_plus"].map((s) => (
-                    <option key={s} value={s}>{t(`storage.${s}`)}</option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-            <div className="mt-4">
-              <Field label={t("order.notes")}>
-                <textarea className={inputCls} rows={3} value={form.client_notes} onChange={(e) => set("client_notes", e.target.value)} />
-              </Field>
-            </div>
+          <Card title={t("order.notes")}>
+            <textarea
+              className={inputCls}
+              rows={3}
+              aria-label={t("order.notes")}
+              value={form.client_notes}
+              onChange={(e) => set("client_notes", e.target.value)}
+            />
           </Card>
           </>
           )}
