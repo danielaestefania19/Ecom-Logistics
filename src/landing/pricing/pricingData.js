@@ -187,7 +187,7 @@ export const pricingSections = [
     rows: [
       {
         label: { en: "Small Master Box", es: "Master Box Pequeña" },
-        ...flat(2.5, { en: "/box", es: "/caja" }),
+        ...flat(3, { en: "/box", es: "/caja" }),
       },
       {
         label: { en: "Medium Master Box", es: "Master Box Mediana" },
