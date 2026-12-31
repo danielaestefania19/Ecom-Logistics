@@ -315,7 +315,7 @@ const Inventory = () => {
                   <table className="w-full text-sm min-w-[560px]">
                     <thead>
                       <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400">
-                        <th className="py-2 pr-3 font-semibold">{t("item.sku")}</th>
+                        <th className="py-2 pr-3 font-semibold">{t("item.asin")}</th>
                         <th className="py-2 pr-3 font-semibold">{t("inventory.location")}</th>
                         <th className="py-2 pr-3 font-semibold text-right">{t("inventory.onHand")}</th>
                         <th className="py-2 pr-3 font-semibold text-right">{t("inventory.reserved")}</th>

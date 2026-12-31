@@ -81,7 +81,7 @@ function ManualForm({ clientId, products, isStaff }) {
               return (
                 <div key={i} className="grid grid-cols-12 gap-2 items-end">
                   <div className="col-span-8">
-                    <Field label={t("item.sku")}>
+                    <Field label={t("item.asin")}>
                       <select className={inputCls} value={l.product_id} onChange={(e) => setLine(i, "product_id", e.target.value)}>
                         <option value="">{t("fulfillment.pickProduct")}</option>
                         {products.map((pr) => (

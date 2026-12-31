@@ -12,13 +12,16 @@ import { asinProblem, fnskuProblem } from "../lib/amazonCodes";
 import { normalizeCode } from "../lib/scan";
 import CompanyProfileForm from "../components/CompanyProfileForm";
 
-const emptyItem = () => ({ sku: "", fnsku: "", product_name: "", prep_type: "standard", expected_qty: "", fnsku_file: null });
+const emptyItem = () => ({ sku: "", fnsku: "", product_name: "", prep_type: "standard", expected_qty: "", mfr_barcode: false, fnsku_file: null });
 
-// What's wrong with each field of a prep line, as keys under newOrder.codes. Empty when it's ready.
-const prepProblems = (it) => {
+// Sales channels for 3PL inventory. Only Amazon works for now; the rest show as coming soon.
+const CHANNELS = ["amazon", "shopify", "tiktok", "ebay"];
+
+// What's wrong with each field of an ASIN line (3PL inventory needs no FNSKU), as keys under newOrder.codes. Empty when it's ready.
+const lineProblems = (it, needsFnsku) => {
   const found = {
     sku: asinProblem(it.sku),
-    fnsku: fnskuProblem(it.fnsku),
+    fnsku: needsFnsku && !it.mfr_barcode ? fnskuProblem(it.fnsku) : null,
     product_name: it.product_name.trim() ? null : "nameMissing",
     expected_qty: Number(it.expected_qty) > 0 ? null : "unitsMissing",
   };
@@ -84,9 +87,9 @@ const NewOrder = ({ orderType = "prep" }) => {
     setItems((list) => list.map((it, i) => (i === idx ? { ...it, [key]: value } : it)));
 
   const fieldError = (it, idx, key) => {
-    if (is3pl || !(touched[`${idx}.${key}`] || tried)) return null;
+    if (!(touched[`${idx}.${key}`] || tried)) return null;
     if (isBlank(it) && items.some((i) => !isBlank(i))) return null;
-    const problem = prepProblems(it)[key];
+    const problem = lineProblems(it, !is3pl)[key];
     return problem ? t(`newOrder.codes.${problem}`) : null;
   };
   const touch = (idx, key) => setTouched((x) => ({ ...x, [`${idx}.${key}`]: true }));
@@ -112,10 +115,14 @@ const NewOrder = ({ orderType = "prep" }) => {
 
     setTried(true);
     const lines = items
-      .filter((i) => (is3pl ? i.sku.trim() || i.expected_qty : !isBlank(i)))
-      .map((i) => (is3pl ? i : { ...i, sku: normalizeCode(i.sku), fnsku: normalizeCode(i.fnsku) }));
-    if (!lines.length) return setError(t(is3pl ? "newOrder.errors.noItems" : "newOrder.errors.noAsins"));
-    if (lines.some((i) => (is3pl ? !i.sku.trim() || !(Number(i.expected_qty) > 0) : Object.keys(prepProblems(i)).length))) return setError(t(is3pl ? "newOrder.errors.badItem" : "newOrder.errors.badAsin"));
+      .filter((i) => !isBlank(i))
+      .map((i) => {
+        const asin = normalizeCode(i.sku);
+        // With the manufacturer barcode, Amazon uses the ASIN as the FNSKU.
+        return { ...i, sku: asin, fnsku: !is3pl && i.mfr_barcode ? asin : normalizeCode(i.fnsku) };
+      });
+    if (!lines.length) return setError(t("newOrder.errors.noAsins"));
+    if (lines.some((i) => Object.keys(lineProblems(i, !is3pl)).length)) return setError(t("newOrder.errors.badAsin"));
     if (isStaff && !form.client_id) return setError(t("newOrder.errors.noClient"));
     if (!form.declaration_accepted || !form.signer_name.trim()) return setError(t("newOrder.errors.declaration"));
 
@@ -152,7 +159,7 @@ const NewOrder = ({ orderType = "prep" }) => {
 
     // The order exists from here on; label upload problems are reported on the order page instead.
     let uploadFailed = false;
-    for (const file of is3pl ? [] : [...lines.filter((i) => i.fnsku_file).map(fnskuLabelFile), ...labelFiles]) {
+    for (const file of is3pl ? [] : [...lines.filter((i) => i.fnsku_file && !i.mfr_barcode).map(fnskuLabelFile), ...labelFiles]) {
       try {
         await uploadOrderFile(orderId, file, "labels");
       } catch {
@@ -216,11 +223,28 @@ const NewOrder = ({ orderType = "prep" }) => {
             </Card>
           )}
 
+          {is3pl && (
+            <Card title={t("newOrder.channelSection")}>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {CHANNELS.map((c) => {
+                  const on = c === "amazon";
+                  return (
+                    <label key={c} className={`px-3 py-3 rounded-xl border text-sm ${on ? "border-third bg-third/5 text-third font-semibold cursor-pointer" : "border-gray-200 text-gray-400"}`}>
+                      <input type="radio" className="sr-only" name="channel" checked={on} disabled={!on} readOnly />
+                      <span className="block">{t(`newOrder.channel.${c}`)}</span>
+                      {!on && <span className="block text-[11px] font-normal mt-0.5">{t("newOrder.channelSoon")}</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+
           <Card
             title={t("newOrder.products")}
             action={
               <button type="button" className="text-xs font-semibold text-third" onClick={() => setItems((l) => [...l, emptyItem()])}>
-                + {t(is3pl ? "newOrder.addSku" : "newOrder.addAsin")}
+                + {t("newOrder.addAsin")}
               </button>
             }
           >
@@ -228,19 +252,19 @@ const NewOrder = ({ orderType = "prep" }) => {
               {items.map((it, idx) => (
                 <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-3 items-start border-b border-gray-100 pb-4 last:border-0 last:pb-0">
                   <div className="col-span-2 sm:col-span-3">
-                    <Field label={t(is3pl ? "item.sku" : "item.asin")} required error={fieldError(it, idx, "sku")}>
-                      <input className={inputCls} value={it.sku} onChange={(e) => setItem(idx, "sku", e.target.value)} onBlur={() => touch(idx, "sku")} placeholder={is3pl ? undefined : "B0…"} />
+                    <Field label={t("item.asin")} required error={fieldError(it, idx, "sku")}>
+                      <input className={inputCls} value={it.sku} onChange={(e) => setItem(idx, "sku", e.target.value)} onBlur={() => touch(idx, "sku")} placeholder="B0…" />
                     </Field>
                   </div>
                   {is3pl ? (
                     <div className="col-span-2 sm:col-span-6">
-                      <Field label={t("item.productName")}>
-                        <input className={inputCls} value={it.product_name} onChange={(e) => setItem(idx, "product_name", e.target.value)} />
+                      <Field label={t("item.productName")} required error={fieldError(it, idx, "product_name")}>
+                        <input className={inputCls} value={it.product_name} onChange={(e) => setItem(idx, "product_name", e.target.value)} onBlur={() => touch(idx, "product_name")} />
                       </Field>
                     </div>
                   ) : (
                     <>
-                      <div className="sm:col-span-3">
+                      {!it.mfr_barcode && <div className="sm:col-span-3">
                         <Field
                           label={t("item.fnsku")}
                           required
@@ -263,7 +287,7 @@ const NewOrder = ({ orderType = "prep" }) => {
                         >
                           <input className={inputCls} value={it.fnsku} onChange={(e) => setItem(idx, "fnsku", e.target.value)} onBlur={() => touch(idx, "fnsku")} placeholder="X00…" />
                         </Field>
-                      </div>
+                      </div>}
                       <div className="sm:col-span-3">
                         <Field label={t("item.prepType")}>
                           <select className={inputCls} value={it.prep_type} onChange={(e) => setItem(idx, "prep_type", e.target.value)}>
@@ -294,7 +318,7 @@ const NewOrder = ({ orderType = "prep" }) => {
                         type="button"
                         onClick={() => removeItem(idx)}
                         className="text-xs text-gray-400 hover:text-red-500 py-2.5"
-                        aria-label={t(is3pl ? "newOrder.removeSku" : "newOrder.removeAsin")}
+                        aria-label={t("newOrder.removeAsin")}
                       >
                         ✕
                       </button>
@@ -302,6 +326,18 @@ const NewOrder = ({ orderType = "prep" }) => {
                   </div>
                   {!is3pl && (
                     <>
+                      <label className="col-span-2 sm:col-span-12 flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4 accent-third"
+                          checked={it.mfr_barcode}
+                          onChange={(e) => {
+                            setItem(idx, "mfr_barcode", e.target.checked);
+                            setFnskuHelp(null);
+                          }}
+                        />
+                        {t("newOrder.mfrBarcode")}
+                      </label>
                       {fnskuHelp === idx && <FnskuHelp onClose={() => setFnskuHelp(null)} />}
                       <div className="col-span-2 sm:col-span-12">
                         <Field label={t("item.productName")} required error={fieldError(it, idx, "product_name")}>
@@ -313,7 +349,7 @@ const NewOrder = ({ orderType = "prep" }) => {
                           />
                         </Field>
                       </div>
-                      <div className="col-span-2 sm:col-span-12 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {!it.mfr_barcode && <div className="col-span-2 sm:col-span-12 flex flex-wrap items-center gap-x-3 gap-y-1">
                         <label className="cursor-pointer text-xs font-semibold px-3 py-2 rounded-lg border border-gray-200 text-gray-700 hover:border-third hover:text-third focus-within:border-third transition">
                           {t("newOrder.attachFnsku")}
                           <input
@@ -337,7 +373,7 @@ const NewOrder = ({ orderType = "prep" }) => {
                         ) : (
                           <span className="text-[11px] text-gray-400">{t("newOrder.attachFnskuHint")}</span>
                         )}
-                      </div>
+                      </div>}
                     </>
                   )}
                 </div>

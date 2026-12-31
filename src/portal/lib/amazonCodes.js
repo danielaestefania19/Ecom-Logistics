@@ -15,9 +15,10 @@ export function asinProblem(raw) {
   return code.startsWith("X0") ? "asinIsFnsku" : "asinBad";
 }
 
-/** Why a code can't be an FNSKU, or null. With the manufacturer barcode, Amazon shows the ASIN as the FNSKU. */
+/** Why a code can't be an Amazon FNSKU, or null. Manufacturer-barcode products don't have one: Amazon uses the ASIN. */
 export function fnskuProblem(raw) {
   const code = normalizeCode(raw);
   if (!code) return "fnskuMissing";
-  return /^X00[A-Z0-9]{7}$/.test(code) || isAsin(code) ? null : "fnskuBad";
+  if (/^X00[A-Z0-9]{7}$/.test(code)) return null;
+  return isAsin(code) ? "fnskuIsAsin" : "fnskuBad";
 }

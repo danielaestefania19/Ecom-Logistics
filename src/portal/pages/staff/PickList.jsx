@@ -96,7 +96,7 @@ const PickList = () => {
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400">
                   <th className="py-2 pr-3 font-semibold">{t("inventory.location")}</th>
-                  <th className="py-2 pr-3 font-semibold">{t("item.sku")}</th>
+                  <th className="py-2 pr-3 font-semibold">{t("item.asin")}</th>
                   <th className="py-2 pr-3 font-semibold text-right">{t("item.units")}</th>
                   <th className="py-2 font-semibold">{t("pickList.orders")}</th>
                 </tr>
