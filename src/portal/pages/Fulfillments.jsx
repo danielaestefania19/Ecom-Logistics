@@ -5,7 +5,7 @@ import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
 import { fulfillmentCode, OPEN_FULFILLMENT, subscribeToChanges } from "../lib/orders";
 import { useThreePlClients } from "../lib/useThreePlClients";
-import { btnPrimary, btnSecondary, ClientPicker, ErrorBanner, FulfillmentBadge, inputCls, PageHeader, Spinner } from "../components/ui";
+import { btnPrimary, btnSecondary, ClientPicker, ErrorBanner, FulfillmentBadge, inputCls, PageHeader, ShipByBadge, Spinner } from "../components/ui";
 
 const TABS = {
   open: OPEN_FULFILLMENT,
@@ -30,7 +30,7 @@ const Fulfillments = () => {
     setError(null);
     let q = supabase
       .from("fulfillment_orders")
-      .select("id, number, status, channel, external_ref, recipient_name, created_at, shipped_at, tracking_number, clients(company, email), fulfillment_lines(qty), fulfillment_files(id, kind)")
+      .select("id, number, status, channel, external_ref, recipient_name, created_at, shipped_at, ship_by, label_source, tracking_number, clients(company, email), fulfillment_lines(qty), fulfillment_files(id, kind)")
       .order("created_at", { ascending: false })
       .limit(300);
     if (clientId) q = q.eq("client_id", clientId);
@@ -50,6 +50,8 @@ const Fulfillments = () => {
     const q = query.trim().toLowerCase();
     return rows
       .filter((r) => TABS[tab].includes(r.status))
+      // Open orders: the most urgent first, undated ones after.
+      .sort((a, b) => (tab === "open" ? (a.ship_by ?? "9999").localeCompare(b.ship_by ?? "9999") : 0))
       .filter((r) => !q || [String(r.number), r.external_ref, r.recipient_name, r.tracking_number, r.clients?.company].some((v) => (v ?? "").toLowerCase().includes(q)));
   }, [rows, tab, query]);
 
@@ -114,6 +116,7 @@ const Fulfillments = () => {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  {OPEN_FULFILLMENT.includes(r.status) && <ShipByBadge date={r.ship_by} />}
                   {!hasLabel && OPEN_FULFILLMENT.includes(r.status) && !r.tracking_number && (
                     <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">{t("fulfillment.noLabel")}</span>
                   )}

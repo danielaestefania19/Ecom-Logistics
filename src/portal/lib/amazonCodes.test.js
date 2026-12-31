@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asinProblem, fnskuProblem, upcProblem } from "./amazonCodes";
+import { asinProblem, fnskuProblem, isAmazonOrderNumber, upcProblem } from "./amazonCodes";
 
 describe("asinProblem", () => {
   it("accepts B0 codes and book ISBN-10s, ignoring case and spaces", () => {
@@ -27,5 +27,12 @@ describe("upcProblem", () => {
     for (const ok of ["036000291452", "0 36000 29145 2", "4006381333931", "9780306406157", "96385074"]) expect(upcProblem(ok)).toBe(null);
     expect(upcProblem("")).toBe("upcMissing");
     for (const bad of ["036000291453", "12345", "B0CXYZ1234", "0360002914"]) expect(upcProblem(bad)).toBe("upcBad");
+  });
+});
+
+describe("isAmazonOrderNumber", () => {
+  it("accepts only the 3-7-7 format", () => {
+    expect(isAmazonOrderNumber(" 111-1234567-1234567 ")).toBe(true);
+    for (const bad of ["", "#1001", "11112345671234567", "111-123456-1234567"]) expect(isAmazonOrderNumber(bad)).toBe(false);
   });
 });

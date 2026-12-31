@@ -4,7 +4,7 @@ import { supabase } from "../../../lib/supabaseClient";
 import { useT } from "../../i18n";
 import { fulfillmentCode, setFulfillmentStatus, subscribeToChanges } from "../../lib/orders";
 import { useThreePlClients } from "../../lib/useThreePlClients";
-import { btnPrimary, btnSecondary, Card, ClientPicker, ErrorBanner, FulfillmentBadge, PageHeader, Spinner } from "../../components/ui";
+import { btnPrimary, btnSecondary, Card, ClientPicker, ErrorBanner, FulfillmentBadge, PageHeader, ShipByBadge, Spinner } from "../../components/ui";
 
 const PickList = () => {
   const { t } = useT();
@@ -19,8 +19,9 @@ const PickList = () => {
     setError(null);
     let q = supabase
       .from("fulfillment_orders")
-      .select("id, number, status, external_ref, recipient_name, packaging, clients(company, email), fulfillment_lines(qty, products(id, sku, name, location))")
+      .select("id, number, status, external_ref, recipient_name, packaging, ship_by, clients(company, email), fulfillment_lines(qty, products(id, sku, name, location))")
       .in("status", ["pending", "picking"])
+      .order("ship_by", { nullsFirst: false })
       .order("created_at");
     if (clientId) q = q.eq("client_id", clientId);
     const { data, error: err } = await q;
@@ -130,7 +131,10 @@ const PickList = () => {
                     </p>
                     <p className="text-xs text-gray-600">{o.fulfillment_lines.map((l) => `${l.products.sku} × ${l.qty}`).join(", ")}</p>
                   </div>
-                  <FulfillmentBadge status={o.status} />
+                  <div className="flex items-center gap-2">
+                    <ShipByBadge date={o.ship_by} />
+                    <FulfillmentBadge status={o.status} />
+                  </div>
                 </li>
               ))}
             </ul>

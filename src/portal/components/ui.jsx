@@ -33,6 +33,21 @@ export const Field = ({ label, hint, required, error, action, children }) => (
   </label>
 );
 
+const isoToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+/** Ship-by date of an open pick order: red when late, amber when it ships today. */
+export const ShipByBadge = ({ date }) => {
+  const { t, locale } = useT();
+  if (!date) return null;
+  const today = isoToday();
+  const label = new Date(`${date}T12:00:00`).toLocaleDateString(locale, { month: "short", day: "numeric" });
+  const [key, cls] = date < today ? ["late", "bg-red-50 text-red-700"] : date === today ? ["today", "bg-amber-50 text-amber-800"] : ["shipBy", "bg-gray-100 text-gray-600"];
+  return <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>{t(`fulfillment.due.${key}`, { date: label })}</span>;
+};
+
 export const StageBadge = ({ stage }) => {
   const { t } = useT();
   return (
@@ -84,6 +99,8 @@ const DB_ERRORS = {
   "this client is not set up for 3PL": "dbErrors.not3pl",
   "choose a 3PL client": "dbErrors.choose3pl",
   "at least one SKU line is required": "dbErrors.noLines",
+  'duplicate key value violates unique constraint "fulfillment_orders_external_ref_key"': "dbErrors.duplicateOrder",
+  "3PL is not active for this client": "dbErrors.not3pl",
 };
 
 export const ErrorBanner = ({ message, onRetry }) => {

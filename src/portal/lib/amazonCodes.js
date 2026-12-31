@@ -31,3 +31,6 @@ export function upcProblem(raw) {
   const sum = [...code].reverse().reduce((n, d, i) => n + Number(d) * (i % 2 ? 3 : 1), 0);
   return sum % 10 === 0 ? null : "upcBad";
 }
+
+/** Amazon order numbers look like 111-1234567-1234567. */
+export const isAmazonOrderNumber = (raw) => /^\d{3}-\d{7}-\d{7}$/.test((raw ?? "").trim());

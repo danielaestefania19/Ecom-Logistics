@@ -13,7 +13,7 @@ import {
   subscribeToChanges,
   uploadFulfillmentFile,
 } from "../lib/orders";
-import { btnPrimary, btnSecondary, Card, ErrorBanner, Field, FulfillmentBadge, inputCls, PageHeader, Spinner } from "../components/ui";
+import { btnPrimary, btnSecondary, Card, ErrorBanner, Field, FulfillmentBadge, inputCls, PageHeader, ShipByBadge, Spinner } from "../components/ui";
 import PickVerify from "../components/scan/PickVerify";
 
 const NOTE_KEYS = new Set(["order_created", "insufficient_stock"]);
@@ -218,7 +218,7 @@ const FulfillmentDetail = () => {
         <PageHeader
           title={`${t("fulfillment.order")} ${fulfillmentCode(f)}`}
           subtitle={[isStaff && (f.clients?.company || f.clients?.email), `${t(`channel.${f.channel}`)}${f.external_ref ? ` ${f.external_ref}` : ""}`, fmtDate(f.created_at)].filter(Boolean).join(" · ")}
-          action={<FulfillmentBadge status={f.status} />}
+          action={<div className="flex items-center gap-2">{open && <ShipByBadge date={f.ship_by} />}<FulfillmentBadge status={f.status} /></div>}
         />
       </div>
 
@@ -300,7 +300,8 @@ const FulfillmentDetail = () => {
             </dl>
           </Card>
           <Card title={t("fulfillment.label")}>
-            <LabelFiles f={f} canUpload={open} onChanged={load} />
+            {f.label_source === "warehouse" && <p className="text-sm text-primary bg-third/5 rounded-lg px-3 py-2 mb-3">{t("fulfillment.amazon.labelWarehouseNote")}</p>}
+            <LabelFiles f={f} canUpload={open && (isStaff || f.label_source !== "warehouse")} onChanged={load} />
           </Card>
           {isStaff && open && (
             <Card title={t("fulfillment.shippingDetails")}>
