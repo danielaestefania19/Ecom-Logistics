@@ -62,7 +62,7 @@ function ItemEditor({ item, upc, clientId, showPrep, onDone }) {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-gray-50 rounded-xl">
-      <label className="text-[11px] font-semibold text-gray-400">{t("item.sku")}
+      <label className="text-[11px] font-semibold text-gray-400">{t(showPrep ? "item.asin" : "item.sku")}
         <input className={cellInput} value={form.sku} onChange={(e) => set("sku", e.target.value)} />
       </label>
       <label className="text-[11px] font-semibold text-gray-400">{t("item.productName")}
@@ -331,7 +331,7 @@ const ItemsTable = ({ items, editable, onSaved, showPrep = true, showPrepped = f
         <table className="w-full text-sm min-w-[560px]">
           <thead>
             <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400">
-              <th className="py-2 pr-3 font-semibold">{t("item.sku")}</th>
+              <th className="py-2 pr-3 font-semibold">{t(showPrep ? "item.asin" : "item.sku")}</th>
               {showPrep && <th className="py-2 pr-3 font-semibold">{t("item.prepType")}</th>}
               <th className="py-2 pr-3 font-semibold text-right">{t("item.expected")}</th>
               <th className="py-2 pr-3 font-semibold text-right">{t("item.received")}</th>

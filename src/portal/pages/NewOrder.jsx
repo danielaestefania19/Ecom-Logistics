@@ -87,8 +87,8 @@ const NewOrder = ({ orderType = "prep" }) => {
     setError(null);
 
     const lines = itemsToSend.filter((i) => i.sku.trim() || i.expected_qty);
-    if (!lines.length) return setError(t("newOrder.errors.noItems"));
-    if (lines.some((i) => !i.sku.trim() || !(Number(i.expected_qty) > 0))) return setError(t("newOrder.errors.badItem"));
+    if (!lines.length) return setError(t(is3pl ? "newOrder.errors.noItems" : "newOrder.errors.noAsins"));
+    if (lines.some((i) => !i.sku.trim() || !(Number(i.expected_qty) > 0))) return setError(t(is3pl ? "newOrder.errors.badItem" : "newOrder.errors.badAsin"));
     if (!is3pl && wantsLabels && !lines.some((i) => i.custom_label)) return setError(t("newOrder.errors.customLabel"));
     if (isStaff && !form.client_id) return setError(t("newOrder.errors.noClient"));
     if (!form.declaration_accepted || !form.signer_name.trim()) return setError(t("newOrder.errors.declaration"));
@@ -191,7 +191,7 @@ const NewOrder = ({ orderType = "prep" }) => {
             title={t("newOrder.products")}
             action={
               <button type="button" className="text-xs font-semibold text-third" onClick={() => setItems((l) => [...l, emptyItem()])}>
-                + {t("newOrder.addSku")}
+                + {t(is3pl ? "newOrder.addSku" : "newOrder.addAsin")}
               </button>
             }
           >
@@ -199,8 +199,8 @@ const NewOrder = ({ orderType = "prep" }) => {
               {items.map((it, idx) => (
                 <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-3 items-end border-b border-gray-100 pb-4 last:border-0 last:pb-0">
                   <div className="col-span-2 sm:col-span-3">
-                    <Field label={t("item.sku")} required>
-                      <input className={inputCls} value={it.sku} onChange={(e) => setItem(idx, "sku", e.target.value)} />
+                    <Field label={t(is3pl ? "item.sku" : "item.asin")} required>
+                      <input className={inputCls} value={it.sku} onChange={(e) => setItem(idx, "sku", e.target.value)} placeholder={is3pl ? undefined : "B0…"} />
                     </Field>
                   </div>
                   {is3pl ? (
@@ -245,7 +245,7 @@ const NewOrder = ({ orderType = "prep" }) => {
                         type="button"
                         onClick={() => setItems((l) => l.filter((_, i) => i !== idx))}
                         className="text-xs text-gray-400 hover:text-red-500 py-2.5"
-                        aria-label={t("newOrder.removeSku")}
+                        aria-label={t(is3pl ? "newOrder.removeSku" : "newOrder.removeAsin")}
                       >
                         ✕
                       </button>
