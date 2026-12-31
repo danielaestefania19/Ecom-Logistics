@@ -5,7 +5,7 @@ export const STRINGS = {
     nav: {
       newOrder: "New Order",
       myOrders: "My Orders",
-      newPrepOrder: "New FBA Prep Center Order",
+      newPrepOrder: "New FBA Prep Order",
       newPickPack: "New Pick, Pack & Ship Order",
       billing: "Billing",
       board: "Order Board",
@@ -794,7 +794,7 @@ export const STRINGS = {
     nav: {
       newOrder: "Nueva orden",
       myOrders: "Mis órdenes",
-      newPrepOrder: "Nueva orden de FBA Prep Center",
+      newPrepOrder: "Nueva orden de FBA Prep",
       newPickPack: "Nueva orden de Pick, Pack & Ship",
       billing: "Facturación",
       board: "Tablero de órdenes",
