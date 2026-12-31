@@ -12,7 +12,7 @@ import { asinProblem, fnskuProblem } from "../lib/amazonCodes";
 import { normalizeCode } from "../lib/scan";
 import CompanyProfileForm from "../components/CompanyProfileForm";
 
-const emptyItem = () => ({ sku: "", fnsku: "", product_name: "", prep_type: "standard", expected_qty: "", custom_label: false });
+const emptyItem = () => ({ sku: "", fnsku: "", product_name: "", prep_type: "standard", expected_qty: "", custom_label: false, fnsku_file: null });
 
 // What's wrong with each field of a prep line, as keys under newOrder.codes. Empty when it's ready.
 const prepProblems = (it) => {
@@ -25,7 +25,10 @@ const prepProblems = (it) => {
   return Object.fromEntries(Object.entries(found).filter(([, v]) => v));
 };
 
-const isBlank = (it) => ![it.sku, it.fnsku, it.product_name, it.expected_qty].some((v) => String(v).trim());
+// Named after its product so the warehouse knows which units it goes on.
+const fnskuLabelFile = (it) => new File([it.fnsku_file], `FNSKU ${it.sku} - ${it.fnsku_file.name}`, { type: it.fnsku_file.type });
+
+const isBlank = (it) => !it.fnsku_file && ![it.sku, it.fnsku, it.product_name, it.expected_qty].some((v) => String(v).trim());
 
 const splitTracking = (text) =>
   [...new Set(text.split(/[\s,;]+/).map((s) => s.trim().toUpperCase()).filter(Boolean))];
@@ -148,7 +151,9 @@ const NewOrder = ({ orderType = "prep" }) => {
         signer_name: form.signer_name,
         inbound_shipments: form.inbound_shipments,
       },
-      p_items: lines.map((i) => ({ ...i, expected_qty: Number(i.expected_qty) })),
+      p_items: lines.map(({ sku, fnsku, product_name, prep_type, expected_qty, custom_label }) => ({
+        sku, fnsku, product_name, prep_type, expected_qty: Number(expected_qty), custom_label,
+      })),
       p_tracking: tracking,
     });
 
@@ -159,7 +164,7 @@ const NewOrder = ({ orderType = "prep" }) => {
 
     // The order exists from here on; label upload problems are reported on the order page instead.
     let uploadFailed = false;
-    for (const file of is3pl ? [] : labelFiles) {
+    for (const file of is3pl ? [] : [...lines.filter((i) => i.fnsku_file).map(fnskuLabelFile), ...labelFiles]) {
       try {
         await uploadOrderFile(orderId, file, "labels");
       } catch {
@@ -319,6 +324,31 @@ const NewOrder = ({ orderType = "prep" }) => {
                             onBlur={() => touch(idx, "product_name")}
                           />
                         </Field>
+                      </div>
+                      <div className="col-span-2 sm:col-span-12 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <label className="cursor-pointer text-xs font-semibold px-3 py-2 rounded-lg border border-gray-200 text-gray-700 hover:border-third hover:text-third focus-within:border-third transition">
+                          {t("newOrder.attachFnsku")}
+                          <input
+                            type="file"
+                            className="sr-only"
+                            accept="application/pdf,image/*"
+                            onChange={(e) => {
+                              const file = e.target.files[0];
+                              e.target.value = "";
+                              if (file) setItem(idx, "fnsku_file", file);
+                            }}
+                          />
+                        </label>
+                        {it.fnsku_file ? (
+                          <span className="flex items-center gap-2 min-w-0 text-xs text-gray-600">
+                            <span className="truncate max-w-[14rem]">{it.fnsku_file.name}</span>
+                            <button type="button" onClick={() => setItem(idx, "fnsku_file", null)} className="text-gray-400 hover:text-red-500" aria-label={t("newOrder.removeFile")}>
+                              ✕
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-gray-400">{t("newOrder.attachFnskuHint")}</span>
+                        )}
                       </div>
                     </>
                   )}
