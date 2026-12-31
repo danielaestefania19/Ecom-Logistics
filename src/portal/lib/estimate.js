@@ -7,6 +7,8 @@ const RATE = Object.fromEntries(
 export const PREP_TYPES = ["standard", "oversize", "polybag", "bubble", "bundle"];
 export const EXTRAS = ["pallet", "pallet_wrap", "coupon_insert", "filler", "custom_label"];
 export const PACKAGING = ["small_medium_box", "large_box", "bubble_mailer", "poly_mailer"];
+// What an order can ask for. "other" has no list price: the notes name the material and it is quoted by hand.
+export const ORDER_PACKAGING = [...PACKAGING, "other"];
 
 const roundCents = (n) => Math.round(n * 100) / 100;
 

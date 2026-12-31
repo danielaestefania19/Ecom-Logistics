@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asinProblem, fnskuProblem } from "./amazonCodes";
+import { asinProblem, fnskuProblem, upcProblem } from "./amazonCodes";
 
 describe("asinProblem", () => {
   it("accepts B0 codes and book ISBN-10s, ignoring case and spaces", () => {
@@ -19,5 +19,13 @@ describe("fnskuProblem", () => {
     expect(fnskuProblem("")).toBe("fnskuMissing");
     expect(fnskuProblem("B0CXYZ1234")).toBe("fnskuIsAsin");
     for (const bad of ["X001AB2CD34", "X001AB2CD", "X101AB2CD3", "012345678905"]) expect(fnskuProblem(bad)).toBe("fnskuBad");
+  });
+});
+
+describe("upcProblem", () => {
+  it("accepts UPC and EAN codes with a correct check digit", () => {
+    for (const ok of ["036000291452", "0 36000 29145 2", "4006381333931", "9780306406157", "96385074"]) expect(upcProblem(ok)).toBe(null);
+    expect(upcProblem("")).toBe("upcMissing");
+    for (const bad of ["036000291453", "12345", "B0CXYZ1234", "0360002914"]) expect(upcProblem(bad)).toBe("upcBad");
   });
 });

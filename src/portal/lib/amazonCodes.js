@@ -22,3 +22,12 @@ export function fnskuProblem(raw) {
   if (/^X00[A-Z0-9]{7}$/.test(code)) return null;
   return isAsin(code) ? "fnskuIsAsin" : "fnskuBad";
 }
+
+/** Why a code can't be a UPC/EAN, or null: 8, 12, 13 or 14 digits ending in the standard check digit. */
+export function upcProblem(raw) {
+  const code = normalizeCode(raw);
+  if (!code) return "upcMissing";
+  if (!/^(\d{8}|\d{12,14})$/.test(code)) return "upcBad";
+  const sum = [...code].reverse().reduce((n, d, i) => n + Number(d) * (i % 2 ? 3 : 1), 0);
+  return sum % 10 === 0 ? null : "upcBad";
+}

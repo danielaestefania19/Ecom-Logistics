@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
-import { PACKAGING } from "../lib/estimate";
+import { ORDER_PACKAGING } from "../lib/estimate";
 import {
   fulfillmentCode,
   NEXT_FULFILLMENT,
@@ -98,7 +98,7 @@ function ShippingFields({ f, onChanged }) {
         </Field>
         <Field label={t("fulfillment.packaging")}>
           <select className={inputCls} value={form.packaging} onChange={(e) => setForm((x) => ({ ...x, packaging: e.target.value }))}>
-            {PACKAGING.map((p) => <option key={p} value={p}>{t(`packaging.${p}`)}</option>)}
+            {ORDER_PACKAGING.map((p) => <option key={p} value={p}>{t(`packaging.${p}`)}</option>)}
           </select>
         </Field>
       </div>

@@ -146,6 +146,8 @@ export const STRINGS = {
         fnskuIsAsin: "This is an ASIN. The FNSKU starts with X00. If you use the manufacturer barcode, tick the box below.",
         nameMissing: "Enter the product name.",
         unitsMissing: "Enter the units.",
+        upcMissing: "Enter the UPC.",
+        upcBad: "This isn't a valid UPC. Copy the number under the product's barcode (12 or 13 digits).",
       },
       errors: {
         noAsins: "Add at least one ASIN.",
@@ -693,6 +695,7 @@ export const STRINGS = {
       large_box: "Large box",
       bubble_mailer: "Bubble mailer",
       poly_mailer: "Poly mailer",
+      other: "Other material",
     },
     inventory: {
       title: "Inventory",
@@ -770,6 +773,7 @@ export const STRINGS = {
       recipient: "Recipient",
       address: "Address",
       packaging: "Packaging",
+      material: "Which material?",
       label: "Shipping label",
       labelFile: "Label (PDF or image)",
       labelHint: "Optional now — the client can upload it from the order page.",
@@ -783,7 +787,7 @@ export const STRINGS = {
       onHoldBanner: "On hold: there isn't enough available stock. Release it once inventory arrives.",
       defaultPackaging: "Packaging for imported orders",
       notes: { order_created: "Order created.", insufficient_stock: "Not enough stock — order put on hold." },
-      errors: { noLines: "Add at least one product with a quantity.", noRecipient: "Recipient name is required." },
+      errors: { noLines: "Add at least one product with a quantity.", noRecipient: "Recipient name is required.", noMaterial: "Tell us which packaging material you need." },
       csv: {
         title: "Import orders from CSV",
         help: "Export orders from Shopify (Orders → Export) or TikTok Shop and upload the file. Rows are grouped by order number; SKUs must match this client's products.",
@@ -957,6 +961,8 @@ export const STRINGS = {
         fnskuIsAsin: "Este es un ASIN. El FNSKU empieza con X00. Si usas el código del fabricante, marca la casilla de abajo.",
         nameMissing: "Escribe el nombre del producto.",
         unitsMissing: "Escribe las unidades.",
+        upcMissing: "Escribe el UPC.",
+        upcBad: "No es un UPC válido. Copia el número debajo del código de barras del producto (12 o 13 dígitos).",
       },
       errors: {
         noAsins: "Agrega al menos un ASIN.",
@@ -1504,6 +1510,7 @@ export const STRINGS = {
       large_box: "Caja grande",
       bubble_mailer: "Sobre burbuja",
       poly_mailer: "Sobre poly",
+      other: "Otro material",
     },
     inventory: {
       title: "Inventario",
@@ -1581,6 +1588,7 @@ export const STRINGS = {
       recipient: "Destinatario",
       address: "Dirección",
       packaging: "Empaque",
+      material: "¿Qué material?",
       label: "Etiqueta de envío",
       labelFile: "Etiqueta (PDF o imagen)",
       labelHint: "Opcional ahora: el cliente puede subirla desde la página del pedido.",
@@ -1594,7 +1602,7 @@ export const STRINGS = {
       onHoldBanner: "En espera: no hay suficiente stock disponible. Libéralo cuando llegue inventario.",
       defaultPackaging: "Empaque para los pedidos importados",
       notes: { order_created: "Pedido creado.", insufficient_stock: "No hay stock suficiente: pedido en espera." },
-      errors: { noLines: "Agrega al menos un producto con cantidad.", noRecipient: "El nombre del destinatario es obligatorio." },
+      errors: { noLines: "Agrega al menos un producto con cantidad.", noRecipient: "El nombre del destinatario es obligatorio.", noMaterial: "Dinos qué material de empaque necesitas." },
       csv: {
         title: "Importar pedidos desde CSV",
         help: "Exporta los pedidos de Shopify (Pedidos → Exportar) o de TikTok Shop y sube el archivo. Las filas se agrupan por número de pedido; los SKU deben coincidir con los productos de este cliente.",

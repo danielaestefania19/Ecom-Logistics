@@ -8,11 +8,11 @@ import { estimateOrder, PREP_TYPES } from "../lib/estimate";
 import { registerTracking, syncAsana, uploadOrderFile } from "../lib/orders";
 import { btnPrimary, btnSecondary, Card, ErrorBanner, Field, inputCls, PageHeader } from "../components/ui";
 import FnskuHelp from "../components/FnskuHelp";
-import { asinProblem, fnskuProblem } from "../lib/amazonCodes";
+import { asinProblem, fnskuProblem, upcProblem } from "../lib/amazonCodes";
 import { normalizeCode } from "../lib/scan";
 import CompanyProfileForm from "../components/CompanyProfileForm";
 
-const emptyItem = () => ({ sku: "", fnsku: "", product_name: "", prep_type: "standard", expected_qty: "", mfr_barcode: false, fnsku_file: null });
+const emptyItem = () => ({ sku: "", fnsku: "", upc: "", product_name: "", prep_type: "standard", expected_qty: "", mfr_barcode: false, fnsku_file: null });
 
 // Sales channels for 3PL inventory. Only Amazon works for now; the rest show as coming soon.
 const CHANNELS = ["amazon", "shopify", "tiktok", "ebay"];
@@ -22,6 +22,7 @@ const lineProblems = (it, needsFnsku) => {
   const found = {
     sku: asinProblem(it.sku),
     fnsku: needsFnsku && !it.mfr_barcode ? fnskuProblem(it.fnsku) : null,
+    upc: upcProblem(it.upc),
     product_name: it.product_name.trim() ? null : "nameMissing",
     expected_qty: Number(it.expected_qty) > 0 ? null : "unitsMissing",
   };
@@ -31,7 +32,7 @@ const lineProblems = (it, needsFnsku) => {
 // Named after its product so the warehouse knows which units it goes on.
 const fnskuLabelFile = (it) => new File([it.fnsku_file], `FNSKU ${it.sku} - ${it.fnsku_file.name}`, { type: it.fnsku_file.type });
 
-const isBlank = (it) => !it.fnsku_file && ![it.sku, it.fnsku, it.product_name, it.expected_qty].some((v) => String(v).trim());
+const isBlank = (it) => !it.fnsku_file && ![it.sku, it.fnsku, it.upc, it.product_name, it.expected_qty].some((v) => String(v).trim());
 
 const splitTracking = (text) =>
   [...new Set(text.split(/[\s,;]+/).map((s) => s.trim().toUpperCase()).filter(Boolean))];
@@ -119,7 +120,7 @@ const NewOrder = ({ orderType = "prep" }) => {
       .map((i) => {
         const asin = normalizeCode(i.sku);
         // With the manufacturer barcode, Amazon uses the ASIN as the FNSKU.
-        return { ...i, sku: asin, fnsku: !is3pl && i.mfr_barcode ? asin : normalizeCode(i.fnsku) };
+        return { ...i, sku: asin, upc: normalizeCode(i.upc), fnsku: !is3pl && i.mfr_barcode ? asin : normalizeCode(i.fnsku) };
       });
     if (!lines.length) return setError(t("newOrder.errors.noAsins"));
     if (lines.some((i) => Object.keys(lineProblems(i, !is3pl)).length)) return setError(t("newOrder.errors.badAsin"));
@@ -146,8 +147,8 @@ const NewOrder = ({ orderType = "prep" }) => {
         signer_name: form.signer_name,
         inbound_shipments: form.inbound_shipments,
       },
-      p_items: lines.map(({ sku, fnsku, product_name, prep_type, expected_qty }) => ({
-        sku, fnsku, product_name, prep_type, expected_qty: Number(expected_qty),
+      p_items: lines.map(({ sku, fnsku, upc, product_name, prep_type, expected_qty }) => ({
+        sku, fnsku, upc, product_name, prep_type, expected_qty: Number(expected_qty),
       })),
       p_tracking: tracking,
     });
@@ -324,6 +325,19 @@ const NewOrder = ({ orderType = "prep" }) => {
                       </button>
                     )}
                   </div>
+                  {is3pl && (
+                    <div className="col-span-2 sm:col-span-4">
+                      <Field label={t("item.upc")} required error={fieldError(it, idx, "upc")}>
+                        <input
+                          className={inputCls}
+                          inputMode="numeric"
+                          value={it.upc}
+                          onChange={(e) => setItem(idx, "upc", e.target.value)}
+                          onBlur={() => touch(idx, "upc")}
+                        />
+                      </Field>
+                    </div>
+                  )}
                   {!is3pl && (
                     <>
                       <label className="col-span-2 sm:col-span-12 flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
@@ -339,7 +353,18 @@ const NewOrder = ({ orderType = "prep" }) => {
                         {t("newOrder.mfrBarcode")}
                       </label>
                       {fnskuHelp === idx && <FnskuHelp onClose={() => setFnskuHelp(null)} />}
-                      <div className="col-span-2 sm:col-span-12">
+                      <div className="col-span-2 sm:col-span-4">
+                        <Field label={t("item.upc")} required error={fieldError(it, idx, "upc")}>
+                          <input
+                            className={inputCls}
+                            inputMode="numeric"
+                            value={it.upc}
+                            onChange={(e) => setItem(idx, "upc", e.target.value)}
+                            onBlur={() => touch(idx, "upc")}
+                          />
+                        </Field>
+                      </div>
+                      <div className="col-span-2 sm:col-span-8">
                         <Field label={t("item.productName")} required error={fieldError(it, idx, "product_name")}>
                           <input
                             className={inputCls}

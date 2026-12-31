@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
-import { PACKAGING } from "../lib/estimate";
+import { ORDER_PACKAGING, PACKAGING } from "../lib/estimate";
 import { groupOrders, parseCsv } from "../lib/csv";
 import { uploadFulfillmentFile } from "../lib/orders";
 import { useThreePlClients } from "../lib/useThreePlClients";
@@ -23,6 +23,7 @@ function ManualForm({ clientId, products, isStaff }) {
     recipient_name: "",
     ship_to: "",
     packaging: "small_medium_box",
+    material: "",
     carrier: "",
     tracking_number: "",
     notes: "",
@@ -43,9 +44,12 @@ function ManualForm({ clientId, products, isStaff }) {
     if (!valid.length) return setError(t("fulfillment.errors.noLines"));
     if (!form.recipient_name.trim()) return setError(t("fulfillment.errors.noRecipient"));
     if (!isStaff && !form.ship_to.trim() && !labels.length) return setError(t("fulfillment.client.needAddress"));
+    if (form.packaging === "other" && !form.material.trim()) return setError(t("fulfillment.errors.noMaterial"));
     setBusy(true);
+    const { material, ...order } = form;
+    const notes = form.packaging === "other" ? [`${t("fulfillment.packaging")}: ${material.trim()}`, form.notes.trim()].filter(Boolean).join("\n") : form.notes;
     const { data: id, error: err } = await createFulfillment(
-      { ...form, client_id: clientId },
+      { ...order, notes, client_id: clientId },
       valid.map((l) => ({ product_id: l.product_id, qty: Number(l.qty) }))
     );
     if (err) {
@@ -126,9 +130,16 @@ function ManualForm({ clientId, products, isStaff }) {
             </Field>
             <Field label={t("fulfillment.packaging")}>
               <select className={inputCls} value={form.packaging} onChange={(e) => set("packaging", e.target.value)}>
-                {PACKAGING.map((p) => <option key={p} value={p}>{t(`packaging.${p}`)}</option>)}
+                {ORDER_PACKAGING.map((p) => <option key={p} value={p}>{t(`packaging.${p}`)}</option>)}
               </select>
             </Field>
+            {form.packaging === "other" && (
+              <div className="sm:col-span-2">
+                <Field label={t("fulfillment.material")} required>
+                  <input className={inputCls} value={form.material} onChange={(e) => set("material", e.target.value)} />
+                </Field>
+              </div>
+            )}
             <div className="sm:col-span-2">
               <Field label={t("fulfillment.address")}>
                 <textarea className={inputCls} rows={3} value={form.ship_to} onChange={(e) => set("ship_to", e.target.value)} />
