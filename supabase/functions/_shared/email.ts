@@ -7,6 +7,7 @@ export const PORTAL_URL = "https://ecomlogisticsus.com/portal";
 
 export type Email = {
   to: string;
+  cc?: string[];
   subject: string;
   html: string;
   text: string;
@@ -21,6 +22,7 @@ export async function sendEmail(email: Email): Promise<string> {
     body: JSON.stringify({
       from: FROM,
       to: [email.to],
+      ...(email.cc?.length ? { cc: email.cc } : {}),
       reply_to: email.replyTo ?? SALES_EMAIL,
       subject: email.subject,
       html: email.html,

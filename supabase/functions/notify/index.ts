@@ -6,7 +6,7 @@ import { escapeHtml, layout, plainText, PORTAL_URL, SALES_EMAIL, sendEmail } fro
 // Called only by database triggers through pg_net (verify_jwt = false), authenticated by the
 // shared secret in portal_config.notify_hook_secret.
 type Lang = "en" | "es";
-type Built = { to: string; subject: string; replyTo?: string; content: Parameters<typeof layout>[0] };
+type Built = { to: string; cc?: string[]; subject: string; replyTo?: string; content: Parameters<typeof layout>[0] };
 
 const NOTE_CODES = new Set([
   "order_submitted", "carrier_delivered", "stripe_invoiced", "stripe_paid", "stage_reverted", "received_counts_accepted", "quote_accepted",
@@ -130,6 +130,17 @@ async function buildFulfillment(admin: SupabaseClient, id: string): Promise<Buil
 
 const SERVICE_NAMES: Record<string, string> = { prep: "FBA Prep", "3pl": "3PL", ltl: "LTL" };
 
+// Extra recipients for new-lead alerts: comma-separated addresses in portal_config.lead_notify_cc.
+// Kept in the database, not here, because this repo is public. Malformed entries are dropped so a
+// typo can never block the alert to sales.
+async function leadCc(admin: SupabaseClient): Promise<string[]> {
+  const { data } = await admin.from("portal_config").select("value").eq("key", "lead_notify_cc").maybeSingle();
+  return String(data?.value ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
+}
+
 // Internal alert, in Spanish; replying goes straight to the lead.
 async function buildLead(admin: SupabaseClient, id: string): Promise<Built | null> {
   const { data: lead } = await admin.from("leads").select("*").eq("id", id).single();
@@ -157,6 +168,7 @@ async function buildLead(admin: SupabaseClient, id: string): Promise<Built | nul
 
   return {
     to: SALES_EMAIL,
+    cc: await leadCc(admin),
     replyTo: lead.email ?? undefined,
     subject: `Nuevo lead #${lead.number}: ${who}`,
     content: {
@@ -555,6 +567,7 @@ Deno.serve(async (req: Request) => {
     }
     const providerId = await sendEmail({
       to: email.to,
+      cc: email.cc,
       subject: email.subject,
       replyTo: email.replyTo,
       html: layout(email.content),
