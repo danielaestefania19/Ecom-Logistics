@@ -158,7 +158,7 @@ export const translations = {
     fulfillmentHeadline: " Top-Rated Fulfillment Center on the West Coast",
     fulfillmentAccuracy: "Order Accuracy",
     fulfillmentOnTime: "On-Time Delivery (daily outbound shipments)",
-    fulfillmentPreparation: "to Prepare Your Products",
+    fulfillmentPreparation: "to prep your order, once we have your products and labels",
     //WhyEcom
     whyEcomTitle: "Why Ecom",
     whyEcomCard1Title: "#1 Prep Rates",
@@ -441,8 +441,8 @@ export const translations = {
     prepAdvantages: {
       title:
         "Delivering Top-Quality FBA Prep with Speed, Precision, and Reliability.",
-      timeValue: "24 - 48 Hrs",
-      timeLabel: "To get ready your products.",
+      timeValue: "24 - 72 Hrs",
+      timeLabel: "to prep your order, once we have your products and labels.",
       qcValue: "100%",
       qcLabel: "Quality Control.",
       deliveryValue: "99.9%",
@@ -577,7 +577,7 @@ export const translations = {
           question:
             "How long does it take Ecom Logistics to prepare my products for Amazon FBA?",
           answer:
-            "Most orders are prepped within 24–48 hours, depending on volume and requirements.",
+            "Most orders are prepped within 24–72 hours, depending on the type of order. The clock starts once we’ve received your products and everything we need from you, such as labels and shipment details. For orders over 10 pallets, contact us and we’ll agree on a timeline with you.",
         },
         {
           question:
@@ -1071,7 +1071,7 @@ export const translations = {
       "Centro de Fulfillment Mejor Valorado en la Costa Oeste",
     fulfillmentAccuracy: "Precisión de Pedidos",
     fulfillmentOnTime: "Entrega a Tiempo (Envíos salientes diarios)",
-    fulfillmentPreparation: "Para Preparar Sus Productos",
+    fulfillmentPreparation: "para preparar tu orden, desde que tenemos tus productos y etiquetas",
     //WhyEcom
     whyEcomTitle: "¿Por qué Ecom",
     whyEcomCard1Title: "#1 Tarifas de Preparación",
@@ -1357,8 +1357,8 @@ export const translations = {
     prepAdvantages: {
       title:
         "Entrega de preparación FBA de alta calidad con velocidad, precisión y confiabilidad.",
-      timeValue: "24 - 48 Hrs",
-      timeLabel: "Para tener tus productos listos.",
+      timeValue: "24 - 72 Hrs",
+      timeLabel: "para preparar tu orden, desde que tenemos tus productos y etiquetas.",
       qcValue: "100%",
       qcLabel: "Control de calidad.",
       deliveryValue: "99.9%",
@@ -1494,7 +1494,7 @@ export const translations = {
           question:
             "¿Cuánto tiempo tarda Ecom Logistics en preparar mis productos para Amazon FBA?",
           answer:
-            "La mayoría de los pedidos se preparan en 24–48 horas, dependiendo del volumen y los requisitos.",
+            "La mayoría de las órdenes se preparan en 24–72 horas, según el tipo de orden. El tiempo cuenta desde que recibimos tus productos y todo lo que necesitamos de ti, como las etiquetas y los datos del envío. Si tu orden es de más de 10 pallets, contáctanos y acordamos el tiempo contigo.",
         },
         {
           question:

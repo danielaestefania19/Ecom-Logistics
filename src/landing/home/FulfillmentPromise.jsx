@@ -31,7 +31,7 @@ export default function FulfillmentPromise() {
               </span>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-3xl font-bold text-white leading-tight">24 - 48 Hrs</span>
+              <span className="text-3xl font-bold text-white leading-tight">24 - 72 Hrs</span>
               <span className="text-base text-white opacity-80">
                 {t("fulfillmentPreparation")}
               </span>
