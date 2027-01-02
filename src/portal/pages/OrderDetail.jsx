@@ -327,7 +327,7 @@ const OrderDetail = () => {
                 order.type === "prep" &&
                 (["scheduled", "prepped", "shipped", "in_storage"].includes(order.stage) || order.order_items.some((i) => i.prepped_qty > 0))
               }
-              canEditItems={isStaff && order.type === "prep" && !CLOSED_STAGES.has(order.stage)}
+              canEditItems={isStaff && !CLOSED_STAGES.has(order.stage) && (order.type === "prep" || !order.stocked_at)}
               canFixPrepped={isStaff && !CLOSED_STAGES.has(order.stage)}
               isAdmin={isAdmin}
               clientId={order.client_id}

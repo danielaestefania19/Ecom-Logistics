@@ -101,6 +101,9 @@ const DB_ERRORS = {
   "at least one SKU line is required": "dbErrors.noLines",
   'duplicate key value violates unique constraint "fulfillment_orders_external_ref_key"': "dbErrors.duplicateOrder",
   "3PL is not active for this client": "dbErrors.not3pl",
+  "that ASIN is already on this order": "dbErrors.asinOnOrder",
+  "that UPC belongs to another product": "dbErrors.upcTaken",
+  "this product can no longer be corrected here": "dbErrors.correctionClosed",
 };
 
 export const ErrorBanner = ({ message, onRetry }) => {

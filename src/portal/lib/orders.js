@@ -21,7 +21,7 @@ export const CLIENT_STEPS = ["awaiting_inventory", "received", "scheduled", "pre
 
 export const NEXT_STAGES = {
   quote: ["awaiting_inventory", "cancelled"],
-  awaiting_inventory: ["received", "quote", "cancelled"],
+  awaiting_inventory: ["received", "cancelled"],
   received: ["scheduled", "discrepancy"],
   discrepancy: ["scheduled", "received", "cancelled"],
   scheduled: ["prepped"],

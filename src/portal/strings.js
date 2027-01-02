@@ -498,6 +498,9 @@ export const STRINGS = {
       choose3pl: "Choose a Pick & Pack client.",
       noLines: "Add at least one product.",
       duplicateOrder: "That order number is already in the portal. Look for it in Pick & Pack Orders.",
+      asinOnOrder: "That ASIN is already on this order.",
+      upcTaken: "That UPC already belongs to another product of this client.",
+      correctionClosed: "This product is already in inventory, so it can't be changed from the order.",
       badTransition: "That status change isn't allowed from the current status.",
     },
     leads: {
@@ -1337,6 +1340,9 @@ export const STRINGS = {
       choose3pl: "Elige un cliente de Pick & Pack.",
       noLines: "Agrega al menos un producto.",
       duplicateOrder: "Ese número de pedido ya está en el portal. Búscalo en Órdenes de Pick & Pack.",
+      asinOnOrder: "Ese ASIN ya está en esta orden.",
+      upcTaken: "Ese UPC ya es de otro producto de este cliente.",
+      correctionClosed: "Este producto ya está en el inventario, así que no se puede cambiar desde la orden.",
       badTransition: "Ese cambio de estado no está permitido desde el estado actual.",
     },
     leads: {

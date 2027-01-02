@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabaseClient";
 import { useT } from "../../i18n";
+import { asinProblem, upcProblem } from "../../lib/amazonCodes";
+import { normalizeCode } from "../../lib/scan";
 import { btnPrimary, btnSecondary, ErrorBanner } from "../ui";
 
 const PREP_TYPES = ["standard", "oversize", "polybag", "bubble", "bundle"];
@@ -9,6 +11,7 @@ const cellInput = "w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm"
 // Staff fix what the client got wrong: SKU, name, FNSKU, UPC and prep type (it often turns out
 // polybag rather than standard). UPCs live per client in sku_barcodes so the scanner knows them too.
 function ItemEditor({ item, upc, clientId, showPrep, onDone }) {
+  const inbound = !showPrep;
   const { t } = useT();
   const [form, setForm] = useState({
     sku: item.sku,
@@ -25,6 +28,25 @@ function ItemEditor({ item, upc, clientId, showPrep, onDone }) {
   const save = async () => {
     const sku = form.sku.trim();
     if (!sku) return setError(t("newOrder.codes.asinMissing"));
+    // Pick & Pack lines are tied to the client's inventory, so the database fixes both together.
+    if (inbound) {
+      const problem =
+        (normalizeCode(sku) !== normalizeCode(item.sku) && asinProblem(sku)) ||
+        (!form.product_name.trim() && "nameMissing") ||
+        (normalizeCode(form.upc) !== normalizeCode(upc) && upcProblem(form.upc));
+      if (problem) return setError(t(`newOrder.codes.${problem}`));
+      setBusy(true);
+      setError(null);
+      const { error: err } = await supabase.rpc("correct_inbound_item", {
+        p_item: item.id,
+        p_sku: sku,
+        p_name: form.product_name.trim(),
+        p_upc: form.upc,
+        p_old_upc: upc ?? null,
+      });
+      setBusy(false);
+      return err ? setError(err.message) : onDone(true);
+    }
     setBusy(true);
     setError(null);
     const { error: err } = await supabase
@@ -68,9 +90,11 @@ function ItemEditor({ item, upc, clientId, showPrep, onDone }) {
       <label className="text-[11px] font-semibold text-gray-400">{t("item.productName")}
         <input className={cellInput} value={form.product_name} onChange={(e) => set("product_name", e.target.value)} />
       </label>
-      <label className="text-[11px] font-semibold text-gray-400">{t("item.fnsku")}
-        <input className={`${cellInput} font-mono`} value={form.fnsku} onChange={(e) => set("fnsku", e.target.value)} placeholder="X00…" />
-      </label>
+      {!inbound && (
+        <label className="text-[11px] font-semibold text-gray-400">{t("item.fnsku")}
+          <input className={`${cellInput} font-mono`} value={form.fnsku} onChange={(e) => set("fnsku", e.target.value)} placeholder="X00…" />
+        </label>
+      )}
       <label className="text-[11px] font-semibold text-gray-400">{t("item.upc")}
         <input className={`${cellInput} font-mono`} value={form.upc} onChange={(e) => set("upc", e.target.value)} inputMode="numeric" />
       </label>
@@ -90,8 +114,8 @@ function ItemEditor({ item, upc, clientId, showPrep, onDone }) {
       <div className="sm:col-span-2 flex items-center gap-2">
         <button type="button" onClick={save} disabled={busy} className={btnPrimary}>{busy ? t("common.saving") : t("common.save")}</button>
         <button type="button" onClick={() => onDone(false)} className={btnSecondary}>{t("common.cancel")}</button>
-        {error && <span className="text-xs text-red-600">{error}</span>}
       </div>
+      {error && <div className="sm:col-span-2"><ErrorBanner message={error} /></div>}
     </div>
   );
 }
