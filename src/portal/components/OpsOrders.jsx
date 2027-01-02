@@ -8,8 +8,8 @@ import { FulfillmentBadge, inputCls, ShipByBadge } from "./ui";
 const TO_SHIP = new Set(["pending", "picking", "packed"]);
 const unitsOf = (orders) => orders.reduce((n, o) => n + o.fulfillment_lines.reduce((m, l) => m + l.qty, 0), 0);
 
-// The warehouse's day at a glance: four counters, and the orders behind the one that's selected.
-const OpsOrders = ({ orders, day, onDay, showClient }) => {
+// The day at a glance, for the warehouse and for the owner of the products: four counters, and the orders behind the one that's selected.
+const OpsOrders = ({ orders, day, onDay, showClient = false, showLocation = false }) => {
   const { t, fmtDate } = useT();
   const [view, setView] = useState("placed");
   const today = isoDay(new Date());
@@ -78,14 +78,14 @@ const OpsOrders = ({ orders, day, onDay, showClient }) => {
                       {o.fulfillment_lines.map((l) => (
                         <li key={l.product_id} className="text-sm text-primary">
                           <span className="font-bold">{l.qty} ×</span> <span className="font-semibold">{l.products?.name || l.products?.sku}</span>
-                          {l.products?.location && (
+                          {showLocation && l.products?.location && (
                             <span className="ml-2 font-mono text-xs text-third bg-third/10 px-1.5 py-0.5 rounded">{l.products.location}</span>
                           )}
                         </li>
                       ))}
                     </ul>
                     <p className="text-xs text-gray-500 mt-1.5 break-words">
-                      {[fulfillmentCode(o), showClient && o.clients?.company, [t(`channel.${o.channel}`), o.external_ref].filter(Boolean).join(" ")]
+                      {[fulfillmentCode(o), showClient && o.clients?.company, [t(`channel.${o.channel}`), o.external_ref].filter(Boolean).join(" "), o.tracking_number && `${t("fulfillment.tracking")}: ${o.tracking_number}`]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>

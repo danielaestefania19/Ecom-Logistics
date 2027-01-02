@@ -4,11 +4,11 @@ import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
 import { estimateMonth, PACKAGING } from "../lib/estimate";
-import { dayRange, dayTotals } from "../lib/dayOrders";
-import { fulfillmentCode, isoDay, orderCode, orderUnits, subscribeToChanges } from "../lib/orders";
+import { dayRange } from "../lib/dayOrders";
+import { isoDay, orderCode, orderUnits, subscribeToChanges } from "../lib/orders";
 import OpsOrders from "../components/OpsOrders";
 import { useThreePlClients } from "../lib/useThreePlClients";
-import { btnPrimary, btnSecondary, Card, ClientPicker, ErrorBanner, Field, FulfillmentBadge, inputCls, PageHeader, Spinner, StageBadge } from "../components/ui";
+import { btnPrimary, btnSecondary, Card, ClientPicker, ErrorBanner, Field, inputCls, PageHeader, Spinner, StageBadge } from "../components/ui";
 
 // At or below this many units, the warehouse sees a product as low.
 const LOW_STOCK = 10;
@@ -243,34 +243,6 @@ function StaffTools({ product, onDone }) {
   );
 }
 
-// The day's orders with what each one takes, so the owner sees what is selling.
-function DayOrders({ orders }) {
-  const { t } = useT();
-  if (!orders.length) return <p className="text-sm text-gray-400">{t("inventory.noDayOrders")}</p>;
-  return (
-    <ul className="divide-y divide-gray-100">
-      {orders.map((o) => (
-        <li key={o.id}>
-          <Link to={`/portal/fulfillment/${o.id}`} className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-gray-50 -mx-2 px-2 rounded-lg">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-primary">
-                {fulfillmentCode(o)}
-                <span className="font-normal text-gray-500">
-                  {` · ${t(`channel.${o.channel}`)}${o.external_ref ? ` ${o.external_ref}` : ""}`}
-                </span>
-              </p>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {o.fulfillment_lines.map((l) => `${l.qty} × ${l.products?.name || l.products?.sku}`).join(", ")}
-              </p>
-            </div>
-            <FulfillmentBadge status={o.status} />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // What the client has sent us for stock, newest first, with how far along each shipment is.
 function SentInventory({ orders }) {
   const { t, fmtDate } = useT();
@@ -292,15 +264,15 @@ function SentInventory({ orders }) {
   );
 }
 
-// The warehouse's main screen: what each product is, where it is and how many there are. Units on
-// orders are already taken off, so the number drops as soon as an order comes in.
-function LiveStock({ levels, companies, query, onQuery, onChanged }) {
+// What each product is, where it is (staff only) and how many there are. Units on orders are already
+// taken off, so the number drops as soon as an order comes in.
+function LiveStock({ levels, companies = {}, query, onQuery, isStaff = false, onChanged }) {
   const { t } = useT();
   const [open, setOpen] = useState(null);
   return (
     <Card
       title={t("inventory.stockTitle", { n: levels.length })}
-      action={<input className={`${inputCls} max-w-[14rem] py-1.5`} value={query} onChange={(e) => onQuery(e.target.value)} placeholder={t("inventory.search")} />}
+      action={<input className={`${inputCls} max-w-[14rem] py-1.5`} value={query} onChange={(e) => onQuery(e.target.value)} placeholder={t(isStaff ? "inventory.search" : "inventory.searchClient")} />}
     >
       {levels.length === 0 ? (
         <p className="text-sm text-gray-400">{t("inventory.empty")}</p>
@@ -309,8 +281,8 @@ function LiveStock({ levels, companies, query, onQuery, onChanged }) {
           <thead>
             <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400">
               <th className="py-2 pr-3 font-semibold">{t("item.asin")}</th>
-              <th className="py-2 pr-3 font-semibold">{t("inventory.location")}</th>
-              <th className="py-2 font-semibold text-right">{t("inventory.onHand")}</th>
+              {isStaff && <th className="py-2 pr-3 font-semibold">{t("inventory.location")}</th>}
+              <th className="py-2 font-semibold text-right">{t(isStaff ? "inventory.onHand" : "inventory.available")}</th>
             </tr>
           </thead>
           <tbody>
@@ -324,7 +296,7 @@ function LiveStock({ levels, companies, query, onQuery, onChanged }) {
                       <p className="font-semibold text-primary break-all">{l.sku}</p>
                       <p className="text-xs text-gray-500">{[companies[l.client_id], l.name].filter(Boolean).join(" · ")}</p>
                     </td>
-                    <td className="py-4 pr-3 font-mono text-primary">{l.location || "—"}</td>
+                    {isStaff && <td className="py-4 pr-3 font-mono text-primary">{l.location || "—"}</td>}
                     <td className={`py-4 text-right text-xl font-bold ${low ? "text-red-600" : "text-primary"}`}>
                       {left}
                       {low && <span className="block text-xs font-semibold">{t(left <= 0 ? "inventory.ops.out" : "inventory.ops.low")}</span>}
@@ -332,9 +304,9 @@ function LiveStock({ levels, companies, query, onQuery, onChanged }) {
                   </tr>
                   {open === l.product_id && (
                     <tr className="bg-gray-50/60">
-                      <td colSpan={3} className="px-3 py-2">
+                      <td colSpan={isStaff ? 3 : 2} className="px-3 py-2">
                         <p className="text-sm text-gray-700 pt-1">{t("inventory.ops.breakdown", { shelf: l.on_hand, orders: l.reserved, left })}</p>
-                        <StaffTools product={l} onDone={onChanged} />
+                        {isStaff && <StaffTools product={l} onDone={onChanged} />}
                         <Movements productId={l.product_id} />
                       </td>
                     </tr>
@@ -345,7 +317,7 @@ function LiveStock({ levels, companies, query, onQuery, onChanged }) {
           </tbody>
         </table>
       )}
-      <p className="text-xs text-gray-500 mt-3">{t("inventory.ops.howItWorks")}</p>
+      <p className="text-xs text-gray-500 mt-3">{t(isStaff ? "inventory.ops.howItWorks" : "inventory.howItWorks")}</p>
     </Card>
   );
 }
@@ -362,7 +334,6 @@ const Inventory = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(null);
   const [tab, setTab] = useState("stock");
   const [day, setDay] = useState(() => isoDay(new Date()));
   const [dayOrders, setDayOrders] = useState([]);
@@ -371,7 +342,6 @@ const Inventory = () => {
   // Staff see every client together until they choose one.
   const activeClientId = isStaff ? clientId : user?.id;
   const everyone = isStaff && !clientId;
-  const isToday = day === isoDay(new Date());
   const companies = Object.fromEntries(staffClients.map((c) => [c.id, c.company || c.full_name || c.email]));
 
   const load = useCallback(async () => {
@@ -384,8 +354,8 @@ const Inventory = () => {
       mine(
         supabase
           .from("fulfillment_orders")
-          .select(`id, number, status, channel, external_ref, created_at, shipped_at, ship_by, clients(company), fulfillment_lines(qty, product_id, products(sku, name${isStaff ? ", location" : ""}))`)
-          .or(`and(created_at.gte.${from},created_at.lt.${to}),and(shipped_at.gte.${from},shipped_at.lt.${to})${isStaff ? ",status.in.(pending,on_hold,picking,packed)" : ""}`)
+          .select(`id, number, status, channel, external_ref, created_at, shipped_at, ship_by, tracking_number, clients(company), fulfillment_lines(qty, product_id, products(sku, name${isStaff ? ", location" : ""}))`)
+          .or(`and(created_at.gte.${from},created_at.lt.${to}),and(shipped_at.gte.${from},shipped_at.lt.${to}),status.in.(pending,on_hold,picking,packed)`)
           .neq("status", "cancelled")
       ).order("created_at", { ascending: false }),
       activeClientId
@@ -411,7 +381,6 @@ const Inventory = () => {
     return subscribeToChanges(`inventory-${activeClientId}`, [{ table: "inventory_movements" }, { table: "fulfillment_orders" }, { table: "orders" }], load);
   }, [load, activeClientId]);
 
-  const today = useMemo(() => dayTotals(dayOrders, day), [dayOrders, day]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -420,7 +389,6 @@ const Inventory = () => {
     return list.filter((l) => [l.sku, l.name, l.barcode, l.location].some((v) => (v ?? "").toLowerCase().includes(q)));
   }, [levels, query]);
 
-  const totals = shown.reduce((a, l) => ({ on: a.on + l.on_hand, res: a.res + l.reserved }), { on: 0, res: 0 });
 
   return (
     <div className="max-w-6xl">
@@ -455,98 +423,34 @@ const Inventory = () => {
             ))}
           </div>
           {tab === "orders" ? (
-            <OpsOrders orders={dayOrders} day={day} onDay={setDay} showClient={everyone} />
+            <OpsOrders orders={dayOrders} day={day} onDay={setDay} showClient={everyone} showLocation />
           ) : (
             <>
-              <LiveStock levels={shown} companies={everyone ? companies : {}} query={query} onQuery={setQuery} onChanged={load} />
+              <LiveStock levels={shown} companies={everyone ? companies : {}} query={query} onQuery={setQuery} isStaff onChanged={load} />
               {client && <StorageCard client={client} isStaff onSaved={load} />}
             </>
           )}
+          {/* Always in reach at the bottom of the screen: orders are typed in several times a day. */}
+          <div className="sticky bottom-4 z-10 flex justify-center">
+            <Link to={`/portal/fulfillment/add${clientId ? `?client=${clientId}` : ""}`} className={`${btnPrimary} py-3 px-8 shadow-lg`}>
+              + {t("addOrders.title")}
+            </Link>
+          </div>
         </div>
       )}
 
       {!loading && !isStaff && (
         <div className="space-y-6">
-          <label className="flex flex-wrap items-center gap-3 text-sm font-semibold text-primary">
-            {t("inventory.day")}
-            <input type="date" className={`${inputCls} !w-auto`} value={day} max={isoDay(new Date())} onChange={(e) => e.target.value && setDay(e.target.value)} />
-          </label>
-            <Card
-              title={t("inventory.stockTitle", { n: shown.length })}
-              action={<input className={`${inputCls} max-w-[14rem] py-1.5`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("inventory.searchClient")} />}
-            >
-              {shown.length === 0 ? (
-                <p className="text-sm text-gray-400">{t("inventory.empty")}</p>
-              ) : (
-                <div className="overflow-x-auto -mx-5 px-5">
-                  <table className="w-full text-sm min-w-[600px]">
-                    <thead>
-                      <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400">
-                        <th className="py-2 pr-3 font-semibold">{t("item.asin")}</th>
-                        <th className="py-2 pr-3 font-semibold text-right">{t(isToday ? "inventory.todayOrdersCol" : "inventory.dayOrdersCol")}</th>
-                        <th className="py-2 pr-3 font-semibold text-right">{t(isToday ? "inventory.todayShippedCol" : "inventory.dayShippedCol")}</th>
-                        <th className="py-2 pr-3 font-semibold text-right">{t("inventory.onHand")}</th>
-                        <th className="py-2 pr-3 font-semibold text-right">{t("inventory.reserved")}</th>
-                        <th className="py-2 font-semibold text-right">{t("inventory.available")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {shown.map((l) => {
-                        const available = l.on_hand - l.reserved;
-                        return [
-                          <tr key={l.product_id} onClick={() => setOpen(open === l.product_id ? null : l.product_id)} className="border-t border-gray-100 cursor-pointer hover:bg-gray-50">
-                            <td className="py-3 pr-3">
-                              <p className="font-semibold text-primary">{l.sku}</p>
-                              <p className="text-xs text-gray-400">{[l.name, l.fragile && t("inventory.fragile")].filter(Boolean).join(" · ")}</p>
-                            </td>
-                            <td className="py-3 pr-3 text-right whitespace-nowrap">
-                              {today[l.product_id]?.orders
-                                ? t(today[l.product_id].orders === 1 ? "inventory.dayOrder" : "inventory.dayOrders", { n: today[l.product_id].orders, units: today[l.product_id].ordered === 1 ? t("inventory.unit") : t("orders.units", { n: today[l.product_id].ordered }) })
-                                : "—"}
-                            </td>
-                            <td className="py-3 pr-3 text-right">{today[l.product_id]?.shipped || "—"}</td>
-                            <td className="py-3 pr-3 text-right font-medium">{l.on_hand}</td>
-                            <td className="py-3 pr-3 text-right text-gray-500">{l.reserved || "—"}</td>
-                            <td className={`py-3 text-right text-base font-bold ${available <= 0 ? "text-red-600" : "text-primary"}`}>
-                              {available}
-                            </td>
-                          </tr>,
-                          open === l.product_id && (
-                            <tr key={`${l.product_id}-detail`} className="bg-gray-50/60">
-                              <td colSpan={6} className="px-3">
-                                <Movements productId={l.product_id} />
-                              </td>
-                            </tr>
-                          ),
-                        ];
-                      })}
-                    </tbody>
-                    <tfoot>
-                      <tr className="border-t border-gray-200 font-bold text-primary">
-                        <td className="py-3">{t("item.total")}</td>
-                        <td className="py-3 pr-3 text-right">{shown.reduce((n, l) => n + (today[l.product_id]?.ordered ?? 0), 0) || "—"}</td>
-                        <td className="py-3 pr-3 text-right">{shown.reduce((n, l) => n + (today[l.product_id]?.shipped ?? 0), 0) || "—"}</td>
-                        <td className="py-3 pr-3 text-right">{totals.on}</td>
-                        <td className="py-3 pr-3 text-right">{totals.res || "—"}</td>
-                        <td className="py-3 text-right">{totals.on - totals.res}</td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              )}
-              <p className="text-[11px] text-gray-400 mt-3">{t("inventory.howItWorks")}</p>
-            </Card>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-              <div className="lg:col-span-2 space-y-6">
-                <Card title={t("inventory.dayOrdersTitle", { n: dayOrders.length })}>
-                  <DayOrders orders={dayOrders} />
-                </Card>
-                <Card title={t("inventory.sentTitle")}>
-                  <SentInventory orders={sent} />
-                </Card>
-              </div>
-              {client && <StorageCard client={client} isStaff={false} onSaved={load} />}
+          <OpsOrders orders={dayOrders} day={day} onDay={setDay} />
+          <LiveStock levels={shown} query={query} onQuery={setQuery} />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <div className="lg:col-span-2">
+              <Card title={t("inventory.sentTitle")}>
+                <SentInventory orders={sent} />
+              </Card>
             </div>
+            {client && <StorageCard client={client} isStaff={false} onSaved={load} />}
+          </div>
         </div>
       )}
     </div>

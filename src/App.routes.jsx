@@ -31,6 +31,7 @@ import PickList         from "./portal/pages/staff/PickList.jsx";
 import Inventory        from "./portal/pages/Inventory.jsx";
 import Fulfillments     from "./portal/pages/Fulfillments.jsx";
 import NewFulfillment   from "./portal/pages/NewFulfillment.jsx";
+import AddOrders        from "./portal/pages/staff/AddOrders.jsx";
 import FulfillmentDetail from "./portal/pages/FulfillmentDetail.jsx";
 import Leads            from "./portal/pages/staff/Leads.jsx";
 import LeadDetail       from "./portal/pages/staff/LeadDetail.jsx";
@@ -95,6 +96,7 @@ function App() {
           <Route path="/portal/inventory/send" element={<PortalPages Page={SendInventory} />} />
           <Route path="/portal/fulfillment"   element={<PortalPages Page={Fulfillments} />} />
           <Route path="/portal/fulfillment/new" element={<PortalPages Page={NewFulfillment} />} />
+          <Route path="/portal/fulfillment/add" element={<PortalPages Page={AddOrders} roles={STAFF} />} />
           <Route path="/portal/fulfillment/:id" element={<PortalPages Page={FulfillmentDetail} />} />
           <Route path="/portal/ops/picklist"  element={<PortalPages Page={PickList} roles={STAFF} />} />
           <Route path="/portal/leads"         element={<PortalPages Page={Leads} roles={STAFF} />} />
