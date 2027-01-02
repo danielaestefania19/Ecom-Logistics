@@ -24,6 +24,7 @@ function previousStage(order) {
 // Leaving receiving for real work (prep, stock) is when the receiving date has to be right.
 const RECEIVING = new Set(["received", "discrepancy"]);
 const asksReceivedDate = (order, stage) =>
+  order.type !== "3pl" &&
   RECEIVING.has(order.stage) && !RECEIVING.has(stage) && !["cancelled", "awaiting_inventory"].includes(stage);
 // Noon local time, so the stored timestamp lands on the same calendar day everywhere.
 const dayToTimestamp = (day) => new Date(`${day}T12:00:00`).toISOString();
@@ -73,6 +74,14 @@ export function StageActions({ order, onChanged }) {
     if (reverting && !window.confirm(t("staff.revertConfirm", { stage: t(stageKey(stage, order.type)) }))) return;
     // Cancellations are only recorded with a reason (the database enforces it too).
     if (stage === "cancelled" && !note.trim()) return setError(t("staff.cancelReasonRequired"));
+    // Counted units go straight into stock, so a count that doesn't match is confirmed first.
+    if (order.type === "3pl" && stage === "in_storage") {
+      const sum = (k) => order.order_items.reduce((n, i) => n + (i[k] ?? 0), 0);
+      const counted = order.order_items.every((i) => i.received_qty != null);
+      const exact = order.order_items.every((i) => i.received_qty === i.expected_qty && !i.damaged_qty);
+      const numbers = { expected: sum("expected_qty"), received: sum("received_qty"), damaged: sum("damaged_qty") };
+      if (counted && !exact && !window.confirm(t("staff.receiveMismatch", { ...numbers, good: numbers.received - numbers.damaged }))) return;
+    }
     if (!reverting && !receivedDay && asksReceivedDate(order, stage)) return setConfirming(stage);
     setBusy(stage);
     setError(null);
@@ -130,7 +139,9 @@ export function StageActions({ order, onChanged }) {
               >
                 {busy === stage
                   ? t("common.saving")
-                  : `→ ${t(stageKey(stage, order.type))}`}
+                  : order.type === "3pl" && stage === "in_storage"
+                    ? `✓ ${t("staff.receiveIntoStock")}`
+                    : `→ ${t(stageKey(stage, order.type))}`}
               </button>
             ))}
           </div>

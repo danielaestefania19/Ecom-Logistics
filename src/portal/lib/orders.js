@@ -33,11 +33,13 @@ export const NEXT_STAGES = {
   cancelled: ["awaiting_inventory"],
 };
 
-// 3PL inbounds end in stock: received units are posted to inventory when moved to in_storage.
+// Receiving a 3PL inbound puts its counted units straight into stock (stage in_storage). "received"
+// only happens on its own when the carrier reports the delivery before anyone has counted it.
 const NEXT_STAGES_3PL = {
   ...NEXT_STAGES,
+  awaiting_inventory: ["in_storage", "discrepancy", "cancelled"],
   received: ["in_storage", "discrepancy"],
-  discrepancy: ["in_storage", "received", "cancelled"],
+  discrepancy: ["in_storage", "cancelled"],
   in_storage: ["invoiced"],
 };
 

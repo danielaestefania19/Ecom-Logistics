@@ -5,8 +5,8 @@ import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
 import { CLIENT_STEPS, orderCode, stageKey, subscribeToChanges } from "../lib/orders";
 
-const CLIENT_STEPS_3PL = ["awaiting_inventory", "received", "in_storage", "paid"];
-const PROGRESS_INDEX_3PL = { awaiting_inventory: 0, received: 1, discrepancy: 1, in_storage: 2, invoiced: 2, paid: 3 };
+const CLIENT_STEPS_3PL = ["awaiting_inventory", "in_storage", "paid"];
+const PROGRESS_INDEX_3PL = { awaiting_inventory: 0, received: 0, discrepancy: 0, in_storage: 1, invoiced: 1, paid: 2 };
 import { btnSecondary, Card, ErrorBanner, inputCls, PageHeader, Spinner, StageBadge } from "../components/ui";
 import Timeline from "../components/order/Timeline";
 import ItemsTable from "../components/order/ItemsTable";
@@ -17,7 +17,7 @@ import ScanPanel from "../components/order/ScanPanel";
 import StoragePanel from "../components/order/StoragePanel";
 import PackingListPanel from "../components/order/PackingListPanel";
 import UnitsPanel, { ChangeRequests, UNIT_STAGES } from "../components/order/UnitsPanel";
-import QuotePanel, { QuoteStatus, quoteTotal } from "../components/order/QuotePanel";
+import { quoteTotal } from "../components/order/QuotePanel";
 import SummaryEditor from "../components/order/SummaryEditor";
 import { scanModeFor } from "../lib/scan";
 
@@ -45,7 +45,7 @@ function Progress({ order }) {
   const idx = (is3pl ? PROGRESS_INDEX_3PL : PROGRESS_INDEX)[order.stage];
   if (idx == null) return null;
   return (
-    <ol className={`grid gap-1 mb-6 ${is3pl ? "grid-cols-4" : "grid-cols-6"}`}>
+    <ol className={`grid gap-1 mb-6 ${is3pl ? "grid-cols-3" : "grid-cols-6"}`}>
       {steps.map((step, i) => (
         <li key={step} className="min-w-0">
           <div className={`h-1.5 rounded-full ${i <= idx ? "bg-third" : "bg-gray-200"}`} />
@@ -336,12 +336,6 @@ const OrderDetail = () => {
               <UnitsPanel order={order} isAdmin={isAdmin} names={names} onChanged={load} />
             )}
           </Card>
-          {/* Prices are agreed before the order is sent, so staff don't quote here. */}
-          {!isStaff && ["sent", "accepted", "changes_requested"].includes(order.quote_status) && (
-            <Card title={t("quote.clientTitle")} action={<QuoteStatus status={order.quote_status} />}>
-              <QuotePanel order={order} isStaff={false} onChanged={load} />
-            </Card>
-          )}
           {order.type === "prep" && STORAGE_STAGES.has(order.stage) && (isStaff || order.packing_sent_at) && (
             <Card title={t("packing.title")}>
               <PackingListPanel order={order} isStaff={isStaff} onChanged={load} />

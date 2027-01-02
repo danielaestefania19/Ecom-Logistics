@@ -45,7 +45,13 @@ function BoardCard({ order, onMoved }) {
         )}
         {order.stage === "awaiting_inventory" && shipments.map((s) => <TrackingBadge key={s.id} status={s.status} />)}
       </div>
-      {next && (
+      {/* Pick & Pack units are counted on the order itself before they enter stock. */}
+      {next && order.type === "3pl" && next === "in_storage" && (
+        <Link to={`/portal/orders/${order.id}`} className="mt-3 block text-center text-xs font-semibold text-third border border-third/30 rounded-lg py-2 hover:bg-third/5">
+          → {t("board.countReceive")}
+        </Link>
+      )}
+      {next && !(order.type === "3pl" && next === "in_storage") && (
         <button onClick={advance} disabled={busy} className="mt-3 w-full text-xs font-semibold text-third border border-third/30 rounded-lg py-2 hover:bg-third/5 disabled:opacity-50">
           {busy ? "…" : `→ ${t(stageKey(next, order.type))}`}
         </button>
@@ -88,6 +94,9 @@ const Board = () => {
     );
   }, [orders, query]);
 
+  // Prices are agreed before an order is sent, so Quote only shows if an older order is still there.
+  const stages = BOARD_STAGES.filter((s) => s !== "quote" || orders.some((o) => o.stage === "quote"));
+
   return (
     <div>
       <PageHeader
@@ -101,12 +110,12 @@ const Board = () => {
       {loading && <Spinner />}
       {error && <ErrorBanner message={error} onRetry={load} />}
       {!loading && !error && (() => {
-        const shown = phoneStage ?? BOARD_STAGES.find((s) => filtered.some((o) => o.stage === s)) ?? BOARD_STAGES[0];
+        const shown = phoneStage ?? stages.find((s) => filtered.some((o) => o.stage === s)) ?? stages[0];
         const list = filtered.filter((o) => o.stage === shown);
         return (
           <div className="sm:hidden">
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 -mx-4 px-4">
-              {BOARD_STAGES.map((stage) => {
+              {stages.map((stage) => {
                 const n = filtered.filter((o) => o.stage === stage).length;
                 return (
                   <button
@@ -133,7 +142,7 @@ const Board = () => {
       })()}
       {!loading && !error && (
         <div className="hidden sm:flex gap-4 overflow-x-auto pb-4 -mx-6 px-6 scroll-px-6 snap-x">
-          {BOARD_STAGES.map((stage) => {
+          {stages.map((stage) => {
             const col = filtered.filter((o) => o.stage === stage);
             return (
               <section key={stage} className="w-64 flex-shrink-0 snap-start">
