@@ -307,7 +307,7 @@ const OrderDetail = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-6">
           {isStaff && scanModeFor(order) && (
-            <Card title={t("scan.title")}>
+            <Card title={t(scanModeFor(order) === "receive" ? "scan.receiveTitle" : "scan.title")}>
               <ScanPanel order={order} onChanged={load} />
             </Card>
           )}
