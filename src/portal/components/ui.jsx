@@ -1,4 +1,4 @@
-import { FULFILLMENT_STYLE, STAGE_STYLE, TRACKING_STYLE, stageKey } from "../lib/orders";
+import { CARRIERS, FULFILLMENT_STYLE, STAGE_STYLE, TRACKING_STYLE, stageKey } from "../lib/orders";
 import { useT } from "../i18n";
 
 export const inputCls =
@@ -75,6 +75,18 @@ export const ClientPicker = ({ clients, value, onChange, allowAll }) => {
       {clients.map((c) => (
         <option key={c.id} value={c.id}>{c.company || c.full_name || c.email}</option>
       ))}
+    </select>
+  );
+};
+
+// An order saved before this was a list keeps whatever carrier was typed.
+export const CarrierSelect = ({ value, onChange, className = inputCls }) => {
+  const { t } = useT();
+  const options = value && !CARRIERS.includes(value) ? [value, ...CARRIERS] : CARRIERS;
+  return (
+    <select className={className} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{t("fulfillment.pickCarrier")}</option>
+      {options.map((c) => <option key={c} value={c}>{c}</option>)}
     </select>
   );
 };

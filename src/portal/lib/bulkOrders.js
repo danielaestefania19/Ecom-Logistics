@@ -24,9 +24,11 @@ export function buildOrders(rows) {
     else if (!r.product_id) problems[r.id] = "noProduct";
     else if (!wholePositive(r.qty)) problems[r.id] = "noQty";
     if (problems[r.id]) continue;
-    if (!byRef.has(ref)) byRef.set(ref, { ref, tracking: "", labels: [], lines: [], rowIds: [] });
+    if (!byRef.has(ref)) byRef.set(ref, { ref, tracking: "", carrier: "", packaging: "", labels: [], lines: [], rowIds: [] });
     const order = byRef.get(ref);
     order.tracking ||= r.tracking.trim();
+    order.carrier ||= r.carrier ?? "";
+    order.packaging ||= r.packaging ?? "";
     if (r.label) order.labels.push(r.label);
     const line = order.lines.find((l) => l.product_id === r.product_id);
     if (line) line.qty += Number(r.qty);

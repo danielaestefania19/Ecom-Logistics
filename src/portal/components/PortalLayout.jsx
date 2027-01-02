@@ -32,7 +32,7 @@ const CLIENT_NAV = [
   { to: "/portal/fulfillment/new", key: "nav.newPickPack", icon: "plus" },
   { to: "/portal/orders", key: "nav.prepOrders", icon: "box", end: true },
   { to: "/portal/fulfillment", key: "nav.fulfillment", icon: "send", only3pl: true, end: true },
-  { to: "/portal/inventory", key: "nav.inventory", icon: "stack", only3pl: true },
+  { to: "/portal/inventory", key: "nav.stock", icon: "stack", only3pl: true },
   { to: "/portal/billing", key: "nav.billing", icon: "card" },
   { to: "/portal/profile", key: "nav.profile", icon: "building" },
 ];

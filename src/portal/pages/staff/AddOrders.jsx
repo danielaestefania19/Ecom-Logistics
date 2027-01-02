@@ -3,9 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../../../lib/supabaseClient";
 import { useT } from "../../i18n";
 import { buildOrders, tidyOrderNumber } from "../../lib/bulkOrders";
+import { PACKAGING } from "../../lib/estimate";
 import { uploadFulfillmentFile } from "../../lib/orders";
 import { useThreePlClients } from "../../lib/useThreePlClients";
-import { btnPrimary, btnSecondary, ClientPicker, ErrorBanner, inputCls, PageHeader, Spinner } from "../../components/ui";
+import { btnPrimary, btnSecondary, CarrierSelect, ClientPicker, ErrorBanner, inputCls, PageHeader, Spinner } from "../../components/ui";
 
 const DUPLICATE = /fulfillment_orders_external_ref_key/;
 
@@ -26,7 +27,7 @@ const AddOrders = () => {
   const [added, setAdded] = useState([]);
 
   const blank = useCallback(
-    (list) => ({ id: nextId.current++, ref: "", product_id: list?.length === 1 ? list[0].product_id : "", qty: "1", tracking: "", label: null }),
+    (list) => ({ id: nextId.current++, ref: "", product_id: list?.length === 1 ? list[0].product_id : "", qty: "1", tracking: "", carrier: "", packaging: "", label: null }),
     []
   );
 
@@ -87,7 +88,8 @@ const AddOrders = () => {
           external_ref: o.ref,
           recipient_name: t("fulfillment.amazon.buyer"),
           tracking_number: o.tracking,
-          packaging: products.find((p) => p.product_id === o.lines[0].product_id)?.packaging,
+          carrier: o.carrier,
+          packaging: o.packaging || products.find((p) => p.product_id === o.lines[0].product_id)?.packaging,
           label_source: o.labels.length || o.tracking ? "client" : "warehouse",
         },
         p_lines: o.lines,
@@ -117,6 +119,13 @@ const AddOrders = () => {
     setAdded(done);
     setBusy(false);
   };
+
+  const removeButton = (r) =>
+    rows.length > 1 && (
+      <button type="button" onClick={() => setRows((list) => list.filter((x) => x.id !== r.id))} className="text-sm font-semibold text-gray-500 hover:text-red-600">
+        {t("addOrders.remove")}
+      </button>
+    );
 
   const label = "block text-xs font-semibold text-gray-500 mb-1";
 
@@ -169,7 +178,7 @@ const AddOrders = () => {
                       onBlur={(e) => setRow(r.id, "ref", tidyOrderNumber(e.target.value))}
                     />
                   </label>
-                  <label className="col-span-2 lg:col-span-3">
+                  <label className="col-span-2 lg:col-span-4">
                     <span className={label}>{t("addOrders.product")}</span>
                     <select className={inputCls} value={r.product_id} onChange={(e) => setRow(r.id, "product_id", e.target.value)}>
                       <option value="">{t("fulfillment.pickProduct")}</option>
@@ -182,11 +191,27 @@ const AddOrders = () => {
                     <span className={label}>{t("item.units")}</span>
                     <input className={`${inputCls} text-center !px-2`} inputMode="numeric" value={r.qty} onChange={(e) => setRow(r.id, "qty", e.target.value)} />
                   </label>
-                  <label className="col-span-2 lg:col-span-2">
+                  <label className="lg:col-span-3">
+                    <span className={label}>{t("fulfillment.packaging")}</span>
+                    {/* Starts on the product's usual packaging; changing it is for this order only. */}
+                    <select
+                      className={inputCls}
+                      value={r.packaging || products.find((p) => p.product_id === r.product_id)?.packaging || PACKAGING[0]}
+                      onChange={(e) => setRow(r.id, "packaging", e.target.value)}
+                    >
+                      {PACKAGING.map((p) => <option key={p} value={p}>{t(`packaging.${p}`)}</option>)}
+                    </select>
+                  </label>
+                  <div className="hidden lg:block lg:col-span-1 lg:pt-8 text-right">{removeButton(r)}</div>
+                  <label className="col-span-2 lg:col-span-3">
+                    <span className={label}>{t("fulfillment.carrier")}</span>
+                    <CarrierSelect value={r.carrier} onChange={(v) => setRow(r.id, "carrier", v)} />
+                  </label>
+                  <label className="col-span-2 lg:col-span-4">
                     <span className={label}>{t("fulfillment.tracking")}</span>
                     <input className={`${inputCls} font-mono`} autoComplete="off" value={r.tracking} onChange={(e) => setRow(r.id, "tracking", e.target.value)} />
                   </label>
-                  <div className="col-span-2 lg:col-span-2 min-w-0">
+                  <div className="col-span-2 lg:col-span-4 min-w-0">
                     <span className={label}>{t("fulfillment.label")}</span>
                     <label className={`block truncate text-center cursor-pointer rounded-xl border px-3 py-2.5 text-sm font-semibold focus-within:ring-2 focus-within:ring-third/40 ${r.label ? "border-green-300 bg-green-50 text-green-800" : "border-third/40 text-third hover:bg-third/5"}`}>
                       {r.label ? `✓ ${r.label.name}` : `+ ${t("addOrders.addLabel")}`}
@@ -202,13 +227,7 @@ const AddOrders = () => {
                       />
                     </label>
                   </div>
-                  <div className="col-span-2 lg:col-span-1 lg:pt-7 text-right">
-                    {rows.length > 1 && (
-                      <button type="button" onClick={() => setRows((list) => list.filter((x) => x.id !== r.id))} className="text-sm font-semibold text-gray-500 hover:text-red-600">
-                        {t("addOrders.remove")}
-                      </button>
-                    )}
-                  </div>
+                  <div className="col-span-2 lg:hidden text-right">{removeButton(r)}</div>
                 </div>
                 {problem && (
                   <p className="text-sm text-red-600 mt-2" role="alert">

@@ -4,11 +4,11 @@ import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
 import { estimateMonth, PACKAGING } from "../lib/estimate";
-import { dayRange } from "../lib/dayOrders";
-import { isoDay, orderCode, orderUnits, subscribeToChanges } from "../lib/orders";
+import { isoDay, subscribeToChanges } from "../lib/orders";
 import OpsOrders from "../components/OpsOrders";
+import { useDayOrders } from "../lib/useDayOrders";
 import { useThreePlClients } from "../lib/useThreePlClients";
-import { btnPrimary, btnSecondary, Card, ClientPicker, ErrorBanner, Field, inputCls, PageHeader, Spinner, StageBadge } from "../components/ui";
+import { btnPrimary, btnSecondary, Card, ClientPicker, ErrorBanner, Field, inputCls, PageHeader, Spinner } from "../components/ui";
 
 // At or below this many units, the warehouse sees a product as low.
 const LOW_STOCK = 10;
@@ -243,27 +243,6 @@ function StaffTools({ product, onDone }) {
   );
 }
 
-// What the client has sent us for stock, newest first, with how far along each shipment is.
-function SentInventory({ orders }) {
-  const { t, fmtDate } = useT();
-  if (!orders.length) return <p className="text-sm text-gray-400">{t("inventory.sentEmpty")}</p>;
-  return (
-    <ul className="divide-y divide-gray-100">
-      {orders.map((o) => (
-        <li key={o.id}>
-          <Link to={`/portal/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-gray-50 -mx-2 px-2 rounded-lg">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-primary">{orderCode(o)}</p>
-              <p className="text-xs text-gray-500 mt-0.5">{t("orders.units", { n: orderUnits(o) })} · {t("orders.createdOn", { date: fmtDate(o.created_at) })}</p>
-            </div>
-            <StageBadge stage={o.stage} type="3pl" />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // What each product is, where it is (staff only) and how many there are. Units on orders are already
 // taken off, so the number drops as soon as an order comes in.
 function LiveStock({ levels, companies = {}, query, onQuery, isStaff = false, onChanged }) {
@@ -322,6 +301,15 @@ function LiveStock({ levels, companies = {}, query, onQuery, isStaff = false, on
   );
 }
 
+// The warehouse's orders for a day, across clients unless one is chosen.
+function OrdersByDate({ clientId }) {
+  const [day, setDay] = useState(() => isoDay(new Date()));
+  const { orders, loading, error, reload } = useDayOrders({ day, clientId, withLocation: true });
+  if (loading) return <Spinner />;
+  if (error) return <ErrorBanner message={error} onRetry={reload} />;
+  return <OpsOrders orders={orders} day={day} onDay={setDay} showClient={!clientId} showLocation />;
+}
+
 const Inventory = () => {
   const { t } = useT();
   const { user, role } = useAuth();
@@ -335,9 +323,6 @@ const Inventory = () => {
   const [error, setError] = useState(null);
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("stock");
-  const [day, setDay] = useState(() => isoDay(new Date()));
-  const [dayOrders, setDayOrders] = useState([]);
-  const [sent, setSent] = useState([]);
 
   // Staff see every client together until they choose one.
   const activeClientId = isStaff ? clientId : user?.id;
@@ -347,40 +332,23 @@ const Inventory = () => {
   const load = useCallback(async () => {
     if (!activeClientId && !isStaff) return;
     setError(null);
-    const [from, to] = dayRange(day).map((d) => d.toISOString());
-    const mine = (q) => (activeClientId ? q.eq("client_id", activeClientId) : q);
-    const [lv, fo, cl, inb] = await Promise.all([
-      mine(supabase.from("inventory_levels").select(isStaff ? "*" : CLIENT_LEVELS)).order("sku"),
-      mine(
-        supabase
-          .from("fulfillment_orders")
-          .select(`id, number, status, channel, external_ref, created_at, shipped_at, ship_by, tracking_number, clients(company), fulfillment_lines(qty, product_id, products(sku, name${isStaff ? ", location" : ""}))`)
-          .or(`and(created_at.gte.${from},created_at.lt.${to}),and(shipped_at.gte.${from},shipped_at.lt.${to}),status.in.(pending,on_hold,picking,packed)`)
-          .neq("status", "cancelled")
-      ).order("created_at", { ascending: false }),
+    const levelsQuery = supabase.from("inventory_levels").select(isStaff ? "*" : CLIENT_LEVELS).order("sku");
+    const [lv, cl] = await Promise.all([
+      activeClientId ? levelsQuery.eq("client_id", activeClientId) : levelsQuery,
       activeClientId
         ? supabase.from("clients").select("id, company, storage_bins, storage_shelves, storage_pallets").eq("id", activeClientId).single()
         : { data: null },
-      isStaff
-        ? { data: [] }
-        : mine(supabase.from("orders").select("id, order_number, stage, created_at, order_items(expected_qty)")).eq("type", "3pl").order("created_at", { ascending: false }).limit(50),
     ]);
-    const err = lv.error ?? fo.error ?? inb.error;
-    if (err) setError(err.message);
-    else {
-      setLevels(lv.data ?? []);
-      setDayOrders(fo.data ?? []);
-      setSent(inb.data ?? []);
-    }
+    if (lv.error) setError(lv.error.message);
+    else setLevels(lv.data ?? []);
     setClient(cl.data ?? null);
     setLoading(false);
-  }, [activeClientId, isStaff, day]);
+  }, [activeClientId, isStaff]);
 
   useEffect(() => {
     load();
-    return subscribeToChanges(`inventory-${activeClientId}`, [{ table: "inventory_movements" }, { table: "fulfillment_orders" }, { table: "orders" }], load);
+    return subscribeToChanges(`inventory-${activeClientId}`, [{ table: "inventory_movements" }, { table: "fulfillment_orders" }], load);
   }, [load, activeClientId]);
-
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -389,11 +357,10 @@ const Inventory = () => {
     return list.filter((l) => [l.sku, l.name, l.barcode, l.location].some((v) => (v ?? "").toLowerCase().includes(q)));
   }, [levels, query]);
 
-
   return (
     <div className="max-w-6xl">
       <PageHeader
-        title={t("inventory.title")}
+        title={t(isStaff ? "inventory.title" : "nav.stock")}
         subtitle={t(isStaff ? "inventory.ops.subtitle" : "inventory.subtitle")}
         action={
           isStaff ? (
@@ -406,6 +373,13 @@ const Inventory = () => {
 
       {loading && <Spinner />}
       {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {!loading && !isStaff && (
+        <div className="space-y-6">
+          <LiveStock levels={shown} query={query} onQuery={setQuery} />
+          {client && <StorageCard client={client} isStaff={false} onSaved={load} />}
+        </div>
+      )}
 
       {!loading && isStaff && (
         <div className="space-y-6">
@@ -423,7 +397,7 @@ const Inventory = () => {
             ))}
           </div>
           {tab === "orders" ? (
-            <OpsOrders orders={dayOrders} day={day} onDay={setDay} showClient={everyone} showLocation />
+            <OrdersByDate clientId={clientId} />
           ) : (
             <>
               <LiveStock levels={shown} companies={everyone ? companies : {}} query={query} onQuery={setQuery} isStaff onChanged={load} />
@@ -435,21 +409,6 @@ const Inventory = () => {
             <Link to={`/portal/fulfillment/add${clientId ? `?client=${clientId}` : ""}`} className={`${btnPrimary} py-3 px-8 shadow-lg`}>
               + {t("addOrders.title")}
             </Link>
-          </div>
-        </div>
-      )}
-
-      {!loading && !isStaff && (
-        <div className="space-y-6">
-          <OpsOrders orders={dayOrders} day={day} onDay={setDay} />
-          <LiveStock levels={shown} query={query} onQuery={setQuery} />
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            <div className="lg:col-span-2">
-              <Card title={t("inventory.sentTitle")}>
-                <SentInventory orders={sent} />
-              </Card>
-            </div>
-            {client && <StorageCard client={client} isStaff={false} onSaved={load} />}
           </div>
         </div>
       )}

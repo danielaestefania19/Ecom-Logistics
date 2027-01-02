@@ -14,14 +14,14 @@ describe("tidyOrderNumber", () => {
 describe("buildOrders", () => {
   it("joins lines of the same order and keeps its tracking and label", () => {
     const { orders, problems } = buildOrders([
-      row(1, { qty: "2", tracking: " 9400 " }),
+      row(1, { qty: "2", tracking: " 9400 ", carrier: "USPS", packaging: "poly_mailer" }),
       row(2, { ref: "11112345671234567", product_id: "b", label: "file" }),
       row(3, { ref: "222-1234567-1234567" }),
     ]);
     expect(problems).toEqual({});
     expect(orders).toHaveLength(2);
     expect(orders[0]).toEqual({
-      ref: "111-1234567-1234567", tracking: "9400", labels: ["file"], rowIds: [1, 2],
+      ref: "111-1234567-1234567", tracking: "9400", carrier: "USPS", packaging: "poly_mailer", labels: ["file"], rowIds: [1, 2],
       lines: [{ product_id: "a", qty: 2 }, { product_id: "b", qty: 1 }],
     });
   });

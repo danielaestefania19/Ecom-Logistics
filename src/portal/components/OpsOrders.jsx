@@ -8,7 +8,7 @@ import { FulfillmentBadge, inputCls, ShipByBadge } from "./ui";
 const TO_SHIP = new Set(["pending", "picking", "packed"]);
 const unitsOf = (orders) => orders.reduce((n, o) => n + o.fulfillment_lines.reduce((m, l) => m + l.qty, 0), 0);
 
-// The day at a glance, for the warehouse and for the owner of the products: four counters, and the orders behind the one that's selected.
+// The day at a glance, for the warehouse: four counters, and the orders behind the one that's selected.
 const OpsOrders = ({ orders, day, onDay, showClient = false, showLocation = false }) => {
   const { t, fmtDate } = useT();
   const [view, setView] = useState("placed");
@@ -85,7 +85,7 @@ const OpsOrders = ({ orders, day, onDay, showClient = false, showLocation = fals
                       ))}
                     </ul>
                     <p className="text-xs text-gray-500 mt-1.5 break-words">
-                      {[fulfillmentCode(o), showClient && o.clients?.company, [t(`channel.${o.channel}`), o.external_ref].filter(Boolean).join(" "), o.tracking_number && `${t("fulfillment.tracking")}: ${o.tracking_number}`]
+                      {[fulfillmentCode(o), showClient && o.clients?.company, [t(`channel.${o.channel}`), o.external_ref].filter(Boolean).join(" "), o.tracking_number && `${o.carrier || t("fulfillment.tracking")}: ${o.tracking_number}`]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>

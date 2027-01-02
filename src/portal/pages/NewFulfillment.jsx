@@ -8,7 +8,7 @@ import { isAmazonOrderNumber } from "../lib/amazonCodes";
 import { groupOrders, parseCsv } from "../lib/csv";
 import { uploadFulfillmentFile } from "../lib/orders";
 import { useThreePlClients } from "../lib/useThreePlClients";
-import { btnPrimary, btnSecondary, Card, ClientPicker, ErrorBanner, Field, inputCls, PageHeader, Spinner } from "../components/ui";
+import { btnPrimary, btnSecondary, Card, CarrierSelect, ClientPicker, ErrorBanner, Field, inputCls, PageHeader, Spinner } from "../components/ui";
 
 const CHANNELS = ["shopify", "tiktok", "amazon", "other"];
 // Clients only have Amazon for now; the others show as coming soon.
@@ -23,10 +23,6 @@ function ManualForm({ clientId, products, isStaff }) {
   const [form, setForm] = useState({
     channel: "amazon",
     external_ref: "",
-    ship_by: "",
-    label_source: "client",
-    recipient_name: "",
-    ship_to: "",
     packaging: "small_medium_box",
     material: "",
     carrier: "",
@@ -41,8 +37,8 @@ function ManualForm({ clientId, products, isStaff }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setLine = (i, k, v) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const isAmazon = form.channel === "amazon";
-  // Our team finds the buyer, address and label in the client's Seller Central.
-  const weBuyLabel = isAmazon && form.label_source === "warehouse";
+  // Our team buys the label in the sales channel, where the buyer and address already are, so nobody
+  // types them here. Only staff have a label to add.
   const byId = Object.fromEntries(products.map((p) => [p.product_id, p]));
 
   const submit = async (e) => {
@@ -50,10 +46,7 @@ function ManualForm({ clientId, products, isStaff }) {
     setError(null);
     const valid = lines.filter((l) => l.product_id && Number(l.qty) > 0);
     if (isAmazon && !isAmazonOrderNumber(form.external_ref)) return setError(t("fulfillment.errors.badAmazonOrder"));
-    if (isAmazon && !form.ship_by) return setError(t("fulfillment.errors.noShipBy"));
     if (!valid.length) return setError(t("fulfillment.errors.noLines"));
-    if (!weBuyLabel && !form.recipient_name.trim()) return setError(t("fulfillment.errors.noRecipient"));
-    if (!isStaff && !weBuyLabel && !form.ship_to.trim() && !labels.length) return setError(t("fulfillment.client.needAddress"));
     if (form.packaging === "other" && !form.material.trim()) return setError(t("fulfillment.errors.noMaterial"));
     setBusy(true);
     const { material, ...order } = form;
@@ -64,8 +57,8 @@ function ManualForm({ clientId, products, isStaff }) {
         notes,
         client_id: clientId,
         external_ref: form.external_ref.trim(),
-        ...(isAmazon ? {} : { ship_by: "", label_source: "client" }),
-        ...(weBuyLabel ? { recipient_name: t("fulfillment.amazon.buyer"), ship_to: "", carrier: "", tracking_number: "" } : {}),
+        label_source: !labels.length && !form.tracking_number.trim() ? "warehouse" : "client",
+        recipient_name: t(isAmazon ? "fulfillment.amazon.buyer" : "fulfillment.customer"),
       },
       valid.map((l) => ({ product_id: l.product_id, qty: Number(l.qty) }))
     );
@@ -73,7 +66,7 @@ function ManualForm({ clientId, products, isStaff }) {
       setBusy(false);
       return setError(err.message);
     }
-    for (const f of weBuyLabel ? [] : labels) {
+    for (const f of labels) {
       try {
         await uploadFulfillmentFile(id, f, "label");
       } catch {
@@ -113,37 +106,8 @@ function ManualForm({ clientId, products, isStaff }) {
                 placeholder={isAmazon ? "111-1234567-1234567" : "#1001"}
               />
             </Field>
-            {isAmazon && (
-              <Field label={t("fulfillment.amazon.shipBy")} required hint={t("fulfillment.amazon.shipByHint")}>
-                <input type="date" className={inputCls} value={form.ship_by} onChange={(e) => set("ship_by", e.target.value)} />
-              </Field>
-            )}
           </div>
         </Card>
-
-        {isAmazon && (
-          <Card title={t("fulfillment.amazon.labelQuestion")}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {[["client", "labelClient"], ["warehouse", "labelWarehouse"]].map(([value, key]) => (
-                <label key={value} className={`cursor-pointer px-4 py-3 rounded-xl border text-sm ${form.label_source === value ? "border-third bg-third/5 text-third font-semibold" : "border-gray-200 text-gray-600"}`}>
-                  <input type="radio" className="sr-only" name="label_source" checked={form.label_source === value} onChange={() => set("label_source", value)} />
-                  <span className="block">{t(`fulfillment.amazon.${key}`)}</span>
-                  <span className="block text-xs font-normal text-gray-500 mt-0.5">{t(`fulfillment.amazon.${key}Hint`)}</span>
-                </label>
-              ))}
-            </div>
-            {weBuyLabel && !isStaff && (
-              <div className="mt-4 bg-third/5 border border-third/20 rounded-xl px-4 py-3 text-sm text-gray-700">
-                <p className="font-semibold text-primary">{t("fulfillment.amazon.accessTitle")}</p>
-                <p className="mt-1">{t("fulfillment.amazon.accessText")}</p>
-                <p className="mt-2">
-                  {t("fulfillment.amazon.accessContact")}{" "}
-                  <a href="mailto:sales@ecomlogisticsus.com" className="text-third font-medium hover:underline">sales@ecomlogisticsus.com</a>
-                </p>
-              </div>
-            )}
-          </Card>
-        )}
 
         <Card
           title={t("fulfillment.products")}
@@ -189,44 +153,27 @@ function ManualForm({ clientId, products, isStaff }) {
               );
             })}
           </div>
-        </Card>
-
-        <Card title={t(weBuyLabel ? "fulfillment.packaging" : "fulfillment.shipTo")}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {!weBuyLabel && (
-              <Field label={t("fulfillment.recipient")} required>
-                <input className={inputCls} value={form.recipient_name} onChange={(e) => set("recipient_name", e.target.value)} />
-              </Field>
-            )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-4 border-t border-gray-100">
             <Field label={t("fulfillment.packaging")}>
               <select className={inputCls} value={form.packaging} onChange={(e) => set("packaging", e.target.value)}>
                 {ORDER_PACKAGING.map((p) => <option key={p} value={p}>{t(`packaging.${p}`)}</option>)}
               </select>
             </Field>
             {form.packaging === "other" && (
-              <div className="sm:col-span-2">
-                <Field label={t("fulfillment.material")} required>
-                  <input className={inputCls} value={form.material} onChange={(e) => set("material", e.target.value)} />
-                </Field>
-              </div>
-            )}
-            {!weBuyLabel && (
-              <div className="sm:col-span-2">
-                <Field label={t("fulfillment.address")}>
-                  <textarea className={inputCls} rows={3} value={form.ship_to} onChange={(e) => set("ship_to", e.target.value)} />
-                </Field>
-              </div>
+              <Field label={t("fulfillment.material")} required>
+                <input className={inputCls} value={form.material} onChange={(e) => set("material", e.target.value)} />
+              </Field>
             )}
           </div>
         </Card>
       </div>
 
       <div className="space-y-6">
-        <Card title={t(weBuyLabel ? "order.notes" : "fulfillment.label")}>
+        <Card title={t(isStaff ? "fulfillment.label" : "order.notes")}>
           <div className="space-y-4">
-            {!weBuyLabel && (
+            {isStaff && (
             <>
-            <Field label={t("fulfillment.labelFile")} hint={t(isStaff ? "fulfillment.labelHint" : "fulfillment.client.labelHint")}>
+            <Field label={t("fulfillment.labelFile")} hint={t("fulfillment.labelHint")}>
               <input
                 type="file"
                 multiple
@@ -236,7 +183,7 @@ function ManualForm({ clientId, products, isStaff }) {
               />
             </Field>
             <Field label={t("fulfillment.carrier")}>
-              <input className={inputCls} value={form.carrier} onChange={(e) => set("carrier", e.target.value)} placeholder="USPS, UPS…" />
+              <CarrierSelect value={form.carrier} onChange={(v) => set("carrier", v)} />
             </Field>
             <Field label={t("fulfillment.tracking")}>
               <input className={inputCls} value={form.tracking_number} onChange={(e) => set("tracking_number", e.target.value)} />

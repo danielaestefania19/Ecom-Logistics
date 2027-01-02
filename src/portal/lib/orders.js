@@ -163,6 +163,8 @@ export async function setFulfillmentStatus(id, status, note) {
   if (error) throw error;
 }
 
+export const CARRIERS = ["USPS", "UPS", "FedEx", "DHL", "OnTrac", "Amazon Shipping"];
+
 export const fulfillmentCode = (f) => `#${f.number}`;
 
 export async function openOrderFile(path) {

@@ -13,7 +13,7 @@ import {
   subscribeToChanges,
   uploadFulfillmentFile,
 } from "../lib/orders";
-import { btnPrimary, btnSecondary, Card, ErrorBanner, Field, FulfillmentBadge, inputCls, PageHeader, ShipByBadge, Spinner } from "../components/ui";
+import { btnPrimary, btnSecondary, Card, CarrierSelect, ErrorBanner, Field, FulfillmentBadge, inputCls, PageHeader, ShipByBadge, Spinner } from "../components/ui";
 import PickVerify from "../components/scan/PickVerify";
 
 const NOTE_KEYS = new Set(["order_created", "insufficient_stock"]);
@@ -94,7 +94,7 @@ function ShippingFields({ f, onChanged }) {
     <form onSubmit={save} className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("fulfillment.carrier")}>
-          <input className={inputCls} value={form.carrier} onChange={(e) => setForm((x) => ({ ...x, carrier: e.target.value }))} />
+          <CarrierSelect value={form.carrier} onChange={(carrier) => setForm((x) => ({ ...x, carrier }))} />
         </Field>
         <Field label={t("fulfillment.packaging")}>
           <select className={inputCls} value={form.packaging} onChange={(e) => setForm((x) => ({ ...x, packaging: e.target.value }))}>
@@ -279,26 +279,28 @@ const FulfillmentDetail = () => {
         </div>
 
         <div className="space-y-6">
-          <Card title={t("fulfillment.shipTo")}>
-            <p className="text-sm font-semibold text-primary">{f.recipient_name}</p>
-            <p className="text-sm text-gray-600 whitespace-pre-line mt-1">{f.ship_to || "—"}</p>
-            <dl className="grid grid-cols-2 gap-3 mt-4 text-sm">
-              <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t("fulfillment.packaging")}</dt>
-                <dd className="text-primary mt-0.5">{t(`packaging.${f.packaging}`)}</dd>
-              </div>
-              <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t("fulfillment.tracking")}</dt>
-                <dd className="text-primary mt-0.5 font-mono break-all">{f.tracking_number || "—"}{f.carrier && <span className="font-sans text-gray-500"> · {f.carrier}</span>}</dd>
-              </div>
-              {f.shipped_at && (
+          {f.ship_to && (
+            <Card title={t("fulfillment.shipTo")}>
+              <p className="text-sm font-semibold text-primary">{f.recipient_name}</p>
+              <p className="text-sm text-gray-600 whitespace-pre-line mt-1">{f.ship_to || "—"}</p>
+              <dl className="grid grid-cols-2 gap-3 mt-4 text-sm">
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t("fulfillment.status.shipped")}</dt>
-                  <dd className="text-primary mt-0.5">{fmtDateTime(f.shipped_at)}</dd>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t("fulfillment.packaging")}</dt>
+                  <dd className="text-primary mt-0.5">{t(`packaging.${f.packaging}`)}</dd>
                 </div>
-              )}
-            </dl>
-          </Card>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t("fulfillment.tracking")}</dt>
+                  <dd className="text-primary mt-0.5 font-mono break-all">{f.tracking_number || "—"}{f.carrier && <span className="font-sans text-gray-500"> · {f.carrier}</span>}</dd>
+                </div>
+                {f.shipped_at && (
+                  <div>
+                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t("fulfillment.status.shipped")}</dt>
+                    <dd className="text-primary mt-0.5">{fmtDateTime(f.shipped_at)}</dd>
+                  </div>
+                )}
+              </dl>
+            </Card>
+          )}
           <Card title={t("fulfillment.label")}>
             {f.label_source === "warehouse" && <p className="text-sm text-primary bg-third/5 rounded-lg px-3 py-2 mb-3">{t("fulfillment.amazon.labelWarehouseNote")}</p>}
             <LabelFiles f={f} canUpload={open && (isStaff || f.label_source !== "warehouse")} onChanged={load} />
