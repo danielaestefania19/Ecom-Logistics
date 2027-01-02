@@ -10,14 +10,16 @@ const within = (value, [from, to]) => {
   return at >= from && at < to;
 };
 
+export const placedOn = (order, day) => order.status !== "cancelled" && within(order.created_at, dayRange(day));
+export const shippedOn = (order, day) => order.status === "shipped" && within(order.shipped_at, dayRange(day));
+
 /** Per product: how many orders and units came in on a day, and how many units shipped that day. */
 export function dayTotals(orders, day) {
-  const range = dayRange(day);
   const totals = {};
   for (const order of orders) {
-    if (order.status === "cancelled") continue;
-    const placed = within(order.created_at, range);
-    const shipped = order.status === "shipped" && within(order.shipped_at, range);
+    const placed = placedOn(order, day);
+    const shipped = shippedOn(order, day);
+    if (!placed && !shipped) continue;
     const units = {};
     for (const l of order.fulfillment_lines ?? []) units[l.product_id] = (units[l.product_id] ?? 0) + l.qty;
     for (const [id, qty] of Object.entries(units)) {

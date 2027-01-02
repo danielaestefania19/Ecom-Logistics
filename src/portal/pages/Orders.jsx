@@ -5,7 +5,6 @@ import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
 import { orderCode, orderUnits, subscribeToChanges } from "../lib/orders";
 import { btnPrimary, ErrorBanner, PageHeader, Spinner, StageBadge, TrackingBadge } from "../components/ui";
-import NewOrderButtons from "../components/NewOrderButtons";
 
 const DONE = new Set(["paid", "cancelled"]);
 
@@ -24,7 +23,7 @@ function OrderRow({ order, showClient }) {
             {showClient && <span className="text-gray-500 font-normal"> · {order.clients?.company || order.clients?.email}</span>}
           </p>
           <p className="text-gray-400 text-xs mt-0.5">
-            {t("orders.units", { n: orderUnits(order) })} · {t("orders.createdOn", { date: fmtDate(order.created_at) })}
+            {showClient && `${t(`newOrder.type.${order.type}`)} · `}{t("orders.units", { n: orderUnits(order) })} · {t("orders.createdOn", { date: fmtDate(order.created_at) })}
             {order.eta && ` · ${t("order.eta")}: ${fmtDate(`${order.eta}T12:00:00`)}`}
           </p>
         </div>
@@ -50,15 +49,18 @@ const Orders = () => {
 
   const load = useCallback(async () => {
     setError(null);
-    const { data, error: err } = await supabase
+    // Clients see prep here; the inventory they send for Pick & Pack is on their inventory page.
+    let q = supabase
       .from("orders")
       .select("id, order_number, type, stage, eta, created_at, clients(company, email), order_items(expected_qty), shipments_inbound(tracking_number, status)")
       .order("created_at", { ascending: false })
       .limit(200);
+    if (!isStaff) q = q.eq("type", "prep");
+    const { data, error: err } = await q;
     if (err) setError(err.message);
     else setOrders(data ?? []);
     setLoading(false);
-  }, []);
+  }, [isStaff]);
 
   useEffect(() => {
     load();
@@ -73,8 +75,8 @@ const Orders = () => {
     <div className="max-w-4xl">
       <PageHeader
         title={isStaff ? t("orders.allTitle") : t("orders.title")}
-        subtitle={t("orders.subtitle")}
-        action={isStaff ? <Link to="/portal/orders/new" className={btnPrimary}>+ {t("orders.new")}</Link> : <NewOrderButtons />}
+        subtitle={t(isStaff ? "orders.subtitle" : "orders.subtitleClient")}
+        action={<Link to="/portal/orders/new" className={btnPrimary}>+ {t(isStaff ? "orders.new" : "nav.newPrepOrder")}</Link>}
       />
 
       <div className="flex gap-2 mb-4">
@@ -98,7 +100,7 @@ const Orders = () => {
             <>
               <p className="text-gray-400 text-sm max-w-xs mx-auto">{t("orders.emptyHint")}</p>
               <div className="mt-5 flex justify-center">
-                {isStaff ? <Link to="/portal/orders/new" className={btnPrimary}>{t("orders.new")}</Link> : <NewOrderButtons />}
+                <Link to="/portal/orders/new" className={btnPrimary}>{t(isStaff ? "orders.new" : "nav.newPrepOrder")}</Link>
               </div>
             </>
           )}

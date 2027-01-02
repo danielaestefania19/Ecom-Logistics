@@ -262,7 +262,7 @@ const OrderDetail = () => {
 
   return (
     <div className="max-w-6xl">
-      <Link to={isStaff ? "/portal/ops" : "/portal/orders"} className="text-sm text-gray-400 hover:text-third">← {t("common.back")}</Link>
+      <Link to={isStaff ? "/portal/ops" : order.type === "3pl" ? "/portal/inventory" : "/portal/orders"} className="text-sm text-gray-400 hover:text-third">← {t("common.back")}</Link>
       <div className="mt-2">
         <PageHeader
           title={`${t("orderDetail.title")} ${orderCode(order)}`}
