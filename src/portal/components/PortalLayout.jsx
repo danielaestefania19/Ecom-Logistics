@@ -134,7 +134,7 @@ function SidebarContent({ onNavigate }) {
           <>
             <NavSection title={t("nav.sales")} items={SALES_NAV} onNavigate={onNavigate} badges={{ leads: leadAttention }} />
             <NavSection title={t("nav.operations")} items={STAFF_NAV} onNavigate={onNavigate} />
-            <NavSection title="3PL" items={STAFF_3PL_NAV} onNavigate={onNavigate} />
+            <NavSection title="Pick & Pack" items={STAFF_3PL_NAV} onNavigate={onNavigate} />
           </>
         ) : (
           <NavSection

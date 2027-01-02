@@ -30,7 +30,7 @@ function BoardCard({ order, onMoved }) {
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-bold text-primary">
             {orderCode(order)}
-            {order.type === "3pl" && <span className="ml-1.5 text-[10px] font-bold text-third bg-third/10 px-1.5 py-0.5 rounded">3PL</span>}
+            {order.type === "3pl" && <span className="ml-1.5 text-[10px] font-bold text-third bg-third/10 px-1.5 py-0.5 rounded whitespace-nowrap">Pick &amp; Pack</span>}
           </p>
           <span className="text-xs font-semibold text-gray-500">{t("orders.units", { n: orderUnits(order) })}</span>
         </div>

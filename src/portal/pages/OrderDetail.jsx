@@ -272,7 +272,7 @@ const OrderDetail = () => {
           action={
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wide text-third bg-third/10 px-2.5 py-1 rounded-full">
-                {order.type === "3pl" ? "3PL" : "PREP"}
+                {order.type === "3pl" ? "PICK & PACK" : "PREP"}
               </span>
               <StageBadge stage={order.stage} />
             </div>

@@ -221,7 +221,7 @@ function EditModal({ client, onClose, onSaved }) {
                       }))
                     }
                   />
-                  {svc === "prep" ? "FBA Prep" : "3PL (inventory & fulfillment)"}
+                  {svc === "prep" ? "FBA Prep" : "Pick & Pack (inventory & fulfillment)"}
                 </label>
               ))}
             </div>
