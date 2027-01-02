@@ -1,25 +1,95 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabaseClient";
 import { useT } from "../../i18n";
 import { beep } from "../../lib/beep";
-import { matchFnsku, matchReceiving, scanModeFor } from "../../lib/scan";
-import { btnPrimary, btnSecondary, ErrorBanner, inputCls } from "../ui";
+import { matchFnsku, matchReceiving, normalizeCode, parseScanQty, scanModeFor } from "../../lib/scan";
+import { btnPrimary, btnSecondary, ErrorBanner } from "../ui";
 import ScanInput from "../scan/ScanInput";
 
-// Receiving counts units by UPC (learning unknown codes once); prep mode verifies FNSKU labels
-// before the shipment goes to Amazon.
+// Step 2: how many units of the scanned product. It adds to what was already counted, so an order
+// that arrives in parts can be scanned again.
+function QuantityStep({ item, upc, mode, newCode, warning, busy, onSave, onCode, onCancel }) {
+  const { t } = useT();
+  const [qty, setQty] = useState("");
+  const [problem, setProblem] = useState(null);
+  const counted = (mode === "prep" ? item.prepped_qty : item.received_qty) ?? 0;
+  const left = Math.max(item.expected_qty - counted, 0);
+  const parsed = parseScanQty(qty);
+  const total = counted + (parsed.qty ?? 0);
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (busy) return;
+    // The next product was scanned before saving this one: never take a barcode as a quantity.
+    if (parsed.code) return onCode(parsed.code);
+    if (!parsed.qty) return setProblem(t("scan.qtyMissing"));
+    onSave(parsed.qty);
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      {warning && <p className="text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-4 py-3" role="alert">{warning}</p>}
+      <div className="bg-gray-50 rounded-2xl p-4">
+        <p className="text-base font-bold text-primary">{item.product_name || item.sku}</p>
+        <p className="text-xs text-gray-500 mt-0.5 break-words">
+          {[item.product_name && `ASIN ${item.sku}`, upc && `UPC ${upc}`, mode === "prep" && item.fnsku && `FNSKU ${item.fnsku}`].filter(Boolean).join(" · ")}
+        </p>
+        <p className="text-sm text-gray-700 mt-2">
+          {t("scan.expected", { n: item.expected_qty })}
+          {counted > 0 && ` · ${t(`scan.already.${mode}`, { n: counted })}`}
+        </p>
+        {newCode && <p className="text-xs text-amber-800 mt-2">{t(mode === "prep" ? "scan.willLinkFnsku" : "scan.willLink", { code: newCode })}</p>}
+      </div>
+
+      <div>
+        <label htmlFor="scan-qty" className="block text-sm font-bold text-primary mb-1.5">{t(`scan.qty.${mode}`)}</label>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            id="scan-qty"
+            value={qty}
+            onChange={(e) => {
+              setProblem(null);
+              setQty(e.target.value);
+            }}
+            autoFocus
+            autoComplete="off"
+            inputMode="numeric"
+            className="w-36 border-2 border-third/40 focus:border-third rounded-2xl px-4 py-3 text-2xl font-bold text-center text-primary focus:outline-none focus:ring-4 focus:ring-third/15"
+          />
+          {left > 0 && (
+            <button type="button" onClick={() => { setProblem(null); setQty(String(left)); }} className="text-sm font-semibold text-third hover:underline py-2">
+              {t(counted > 0 ? "scan.fillRest" : "scan.fillAll", { n: left })}
+            </button>
+          )}
+        </div>
+        {problem && <p className="text-sm text-red-600 mt-2" role="alert">{problem}</p>}
+        {parsed.qty && (counted > 0 || total > item.expected_qty) ? (
+          <p className={`text-sm mt-2 ${total > item.expected_qty ? "font-semibold text-amber-700" : "text-gray-600"}`}>
+            {t(total > item.expected_qty ? "scan.totalOver" : "scan.total", { n: total, of: item.expected_qty })}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex gap-2">
+        <button type="submit" disabled={busy} className={btnPrimary}>{busy ? t("common.saving") : t("common.save")}</button>
+        <button type="button" onClick={onCancel} disabled={busy} className={btnSecondary}>{t("common.cancel")}</button>
+      </div>
+    </form>
+  );
+}
+
+// Two steps at every stage: scan (or type) the code, then enter the quantity. Receiving goes by UPC
+// and prep by the FNSKU label. A code nobody has seen is linked to its product once.
 const ScanPanel = ({ order, onChanged }) => {
   const { t } = useT();
   const mode = scanModeFor(order);
   const [aliases, setAliases] = useState([]);
-  const [multiplier, setMultiplier] = useState(1);
-  const [result, setResult] = useState(null);
+  const [picked, setPicked] = useState(null); // { id, newCode, warning }
   const [unknown, setUnknown] = useState(null);
-  const [teachSku, setTeachSku] = useState("");
+  const [result, setResult] = useState(null);
   const [last, setLast] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const refreshTimer = useRef(null);
 
   const loadAliases = useCallback(async () => {
     const { data } = await supabase.from("sku_barcodes").select("code, sku, kind").eq("client_id", order.client_id);
@@ -31,134 +101,136 @@ const ScanPanel = ({ order, onChanged }) => {
     loadAliases();
   }, [loadAliases, order.order_items]);
 
-  useEffect(() => () => clearTimeout(refreshTimer.current), []);
-
-  // Units-per-scan is for full cases at receiving; FNSKU checks are always one label at a time.
   useEffect(() => {
-    setMultiplier(1);
+    setPicked(null);
+    setUnknown(null);
     setLast(null);
     setResult(null);
   }, [mode]);
 
-  // Reload the order shortly after scanning stops instead of after every beep.
-  const scheduleRefresh = () => {
-    clearTimeout(refreshTimer.current);
-    refreshTimer.current = setTimeout(onChanged, 1200);
+  const field = mode === "prep" ? "prepped" : "received";
+  const item = picked && order.order_items.find((i) => i.id === picked.id);
+  const upcOf = (i) => aliases.find((a) => a.sku === i.sku && a.kind !== "fnsku")?.code;
+
+  const onScan = (code, warning = null) => {
+    setError(null);
+    setResult(null);
+    setLast(null);
+    setUnknown(null);
+    setPicked(null);
+    const match =
+      mode === "prep" ? matchFnsku(code, order.order_items, aliases) : { item: matchReceiving(code, order.order_items, aliases) };
+    if (match.item && !match.error) {
+      beep(!warning);
+      return setPicked({ id: match.item.id, warning });
+    }
+    beep(false);
+    // Scanned into the quantity box: digits already typed there may be glued to the code, so an
+    // unknown one is never offered for linking. Ask for a clean scan instead.
+    if (warning) return setResult({ tone: "warn", text: `${warning} ${t("scan.scanAgain")}` });
+    if (match.error === "notFnsku") return setResult({ tone: "error", text: t("scan.notFnsku", { sku: match.item.product_name || match.item.sku }) });
+    setUnknown({ code });
   };
 
-  const field = mode === "prep" ? "prepped" : "received";
+  const change = async (target, delta) => {
+    const { data, error: err } = await supabase.rpc("scan_increment", { p_item: target.id, p_field: field, p_delta: delta });
+    if (err) throw err;
+    return data[0][`${field}_qty`];
+  };
 
-  const apply = async (item, delta) => {
+  const save = async (qty) => {
     setBusy(true);
     setError(null);
-    const { data, error: err } = await supabase.rpc("scan_increment", { p_item: item.id, p_field: field, p_delta: delta });
-    setBusy(false);
-    if (err) {
+    try {
+      if (picked.newCode) {
+        const { error: err } =
+          mode === "prep"
+            ? await supabase.from("order_items").update({ fnsku: picked.newCode }).eq("id", item.id)
+            : await supabase
+                .from("sku_barcodes")
+                .upsert({ client_id: order.client_id, code: picked.newCode, sku: item.sku, kind: "upc" }, { onConflict: "client_id,code" });
+        if (err) throw err;
+      }
+      const n = await change(item, qty);
+      const over = n > item.expected_qty;
+      beep(!over);
+      setLast({ item, qty });
+      setResult({
+        tone: over ? "warn" : "ok",
+        text: t(over ? "scan.savedOver" : "scan.saved", { product: item.product_name || item.sku, n, of: item.expected_qty }),
+      });
+      setPicked(null);
+      onChanged();
+    } catch (err) {
       beep(false);
       setError(err.message);
-      return;
+    } finally {
+      setBusy(false);
     }
-    const counted = field === "prepped" ? data[0].prepped_qty : data[0].received_qty;
-    const over = counted > item.expected_qty;
-    beep(!over);
-    setLast({ item, delta });
-    setResult({
-      tone: over ? "warn" : "ok",
-      text: t(over ? "scan.over" : "scan.counted", { sku: item.sku, n: counted, of: item.expected_qty, delta: delta > 0 ? `+${delta}` : delta }),
-    });
-    scheduleRefresh();
   };
 
-  const onScan = (code) => {
-    setUnknown(null);
-    if (mode === "prep") {
-      const m = matchFnsku(code, order.order_items, aliases);
-      if (m.item && !m.error) return apply(m.item, Number(multiplier) || 1);
-      beep(false);
-      // Same as receiving: an unknown label is assigned once to its product and counts from then on.
-      if (m.error === "unknown") {
-        setUnknown(code);
-        setTeachSku("");
-        return setResult({ tone: "warn", text: t("scan.unknownFnsku", { code }) });
-      }
-      return setResult({ tone: "error", text: t("scan.notFnsku", { sku: m.item.sku }) });
+  const undo = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const n = await change(last.item, -last.qty);
+      setResult({ tone: "warn", text: t("scan.undone", { product: last.item.product_name || last.item.sku, n, of: last.item.expected_qty }) });
+      setLast(null);
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
     }
-    const item = matchReceiving(code, order.order_items, aliases);
-    if (item) return apply(item, Number(multiplier) || 1);
-    beep(false);
-    setUnknown(code);
-    setTeachSku("");
-    setResult({ tone: "warn", text: t("scan.unknown", { code }) });
-  };
-
-  const teach = async () => {
-    const item = order.order_items.find((i) => i.sku === teachSku);
-    if (!item) return;
-    const { error: err } =
-      mode === "prep"
-        ? await supabase.from("order_items").update({ fnsku: unknown }).eq("id", item.id)
-        : await supabase.from("sku_barcodes").insert({ client_id: order.client_id, code: unknown, sku: item.sku, kind: "upc" });
-    if (err) return setError(err.message);
-    setUnknown(null);
-    if (mode === "prep") onChanged();
-    else await loadAliases();
-    apply(item, Number(multiplier) || 1);
-  };
-
-  // Everything the operator might recognize on the box: SKU, product name, known UPCs and FNSKU.
-  const optionLabel = (i) => {
-    const upcs = aliases.filter((a) => a.sku === i.sku && a.kind !== "fnsku").map((a) => a.code);
-    return [
-      i.sku,
-      i.product_name,
-      upcs.length && `UPC ${upcs.join(", ")}`,
-      i.fnsku ? `FNSKU ${i.fnsku}` : mode === "prep" && t("scan.noFnsku"),
-    ]
-      .filter(Boolean)
-      .join(" · ");
   };
 
   if (!mode) return null;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs font-bold uppercase tracking-wide text-third bg-third/10 px-2.5 py-1 rounded-full">
-          {t(`scan.mode.${mode}`)}
-        </span>
-        <label className="flex items-center gap-2 text-sm text-gray-600">
-          {t("scan.perScan")}
-          <input
-            type="number"
-            min="1"
-            value={multiplier}
-            onChange={(e) => setMultiplier(e.target.value)}
-            className="w-20 border border-gray-200 rounded-lg px-2 py-1.5 text-center"
-          />
-        </label>
-        {last && (
-          <button type="button" onClick={() => apply(last.item, -last.delta)} disabled={busy} className="text-xs font-semibold text-gray-500 hover:text-red-600 underline">
-            {t("scan.undo")}
-          </button>
-        )}
-      </div>
-
-      <ScanInput onScan={onScan} result={result} busy={busy} hint={t(`scan.hint.${mode}`)} paused={!!unknown} />
-
-      {unknown && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
-          <p className="text-sm text-amber-900">{t(mode === "prep" ? "scan.teachFnsku" : "scan.teach", { code: unknown })}</p>
-          <div className="flex gap-2">
-            <select className={inputCls} value={teachSku} onChange={(e) => setTeachSku(e.target.value)}>
-              <option value="">{t("scan.pickSku")}</option>
-              {order.order_items.map((i) => (
-                <option key={i.id} value={i.sku}>{optionLabel(i)}</option>
-              ))}
-            </select>
-            <button type="button" onClick={teach} disabled={!teachSku} className={btnPrimary}>{t(mode === "prep" ? "scan.saveFnsku" : "scan.save")}</button>
-            <button type="button" onClick={() => setUnknown(null)} className={btnSecondary}>{t("common.cancel")}</button>
-          </div>
+      {item ? (
+        <QuantityStep
+          key={item.id}
+          item={item}
+          upc={upcOf(item)}
+          mode={mode}
+          newCode={picked.newCode}
+          warning={picked.warning}
+          busy={busy}
+          onSave={save}
+          onCode={(code) => onScan(code, t("scan.notSaved", { product: item.product_name || item.sku }))}
+          onCancel={() => { setPicked(null); setError(null); }}
+        />
+      ) : unknown ? (
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-primary">{t("scan.whichProduct", { code: unknown.code })}</p>
+          <ul className="space-y-2">
+            {order.order_items.map((i) => (
+              <li key={i.id}>
+                <button
+                  type="button"
+                  onClick={() => { setPicked({ id: i.id, newCode: unknown.code }); setUnknown(null); }}
+                  className="w-full text-left border border-gray-200 hover:border-third rounded-xl px-4 py-3"
+                >
+                  <span className="block text-sm font-semibold text-primary">{i.product_name || i.sku}</span>
+                  <span className="block text-xs text-gray-500 break-words">
+                    {[`ASIN ${i.sku}`, upcOf(i) && `UPC ${upcOf(i)}`, i.fnsku && `FNSKU ${i.fnsku}`].filter(Boolean).join(" · ")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setUnknown(null)} className={btnSecondary}>{t("common.cancel")}</button>
         </div>
+      ) : (
+        <>
+          <ScanInput onScan={(code) => onScan(normalizeCode(code))} result={result} busy={busy} placeholder={t(`scan.placeholderFor.${mode}`)} />
+          {last && (
+            <button type="button" onClick={undo} disabled={busy} className="text-sm font-semibold text-gray-500 hover:text-red-600 underline">
+              {t("scan.undo")}
+            </button>
+          )}
+        </>
       )}
       {error && <ErrorBanner message={error} />}
     </div>

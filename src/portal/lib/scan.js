@@ -1,6 +1,14 @@
 // Bluetooth/USB scanners in keyboard (HID) mode "type" the code and press Enter.
 export const normalizeCode = (raw) => (raw ?? "").trim().toUpperCase().replace(/\s+/g, "");
 
+// What was entered in the quantity box. A scanner types into whatever has focus, so anything as long
+// as a barcode, or with letters in it, is a code and never a number of units.
+export const parseScanQty = (raw) => {
+  const text = normalizeCode(raw);
+  if (/^\d{1,6}$/.test(text)) return { qty: Number(text) };
+  return text.length >= 8 && /^[A-Z0-9-]+$/.test(text) ? { code: text } : {};
+};
+
 const RECEIVE_STAGES = new Set(["awaiting_inventory", "received", "discrepancy"]);
 const PREP_STAGES = new Set(["scheduled", "prepped"]);
 

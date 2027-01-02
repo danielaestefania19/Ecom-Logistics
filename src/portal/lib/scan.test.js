@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchFnsku, matchPick, matchReceiving, normalizeCode } from "./scan";
+import { matchFnsku, matchPick, matchReceiving, normalizeCode, parseScanQty } from "./scan";
 
 const items = [
   { id: "a", sku: "TEE-M", fnsku: "X001ABC" },
@@ -48,5 +48,20 @@ describe("matchPick", () => {
     expect(matchPick("MUG", lines)?.id).toBe("l2");
     expect(matchPick("777", lines, [{ code: "777", sku: "MUG" }])?.id).toBe("l2");
     expect(matchPick("888", lines)).toBeNull();
+  });
+});
+
+describe("parseScanQty", () => {
+  it("reads quantities", () => {
+    expect(parseScanQty(" 100 ")).toEqual({ qty: 100 });
+    expect(parseScanQty("0")).toEqual({ qty: 0 });
+  });
+  it("never takes a barcode as a quantity", () => {
+    expect(parseScanQty("036000291452")).toEqual({ code: "036000291452" });
+    expect(parseScanQty("50036000291452")).toEqual({ code: "50036000291452" });
+    expect(parseScanQty("x001abcdef")).toEqual({ code: "X001ABCDEF" });
+  });
+  it("rejects anything else", () => {
+    for (const v of ["", "-5", "1.5", "12a", "1234567"]) expect(parseScanQty(v)).toEqual({});
   });
 });

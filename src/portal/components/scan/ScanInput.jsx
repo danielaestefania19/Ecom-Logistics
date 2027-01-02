@@ -14,7 +14,7 @@ const hasCamera = typeof navigator !== "undefined" && !!navigator.mediaDevices?.
 // Scanners in keyboard mode type the code and press Enter into whatever has focus, so this field
 // keeps focus while the panel is open. On a phone or iPad the camera can read codes instead.
 // `paused` closes the camera when the panel needs an answer on the page (e.g. linking a new code).
-const ScanInput = ({ onScan, result, busy, hint, paused = false }) => {
+const ScanInput = ({ onScan, result, busy, hint, placeholder, paused = false }) => {
   const { t } = useT();
   const ref = useRef(null);
   const [value, setValue] = useState("");
@@ -28,14 +28,18 @@ const ScanInput = ({ onScan, result, busy, hint, paused = false }) => {
     if (paused) setCamera(false);
   }, [paused]);
 
+  const submit = (raw) => {
+    const code = normalizeCode(raw);
+    setValue("");
+    if (code) onScan(code);
+  };
+
   // Handle the scanner's terminator key directly instead of relying on implicit form submission,
   // which was skipped right after the "link this code" box closed. Some scanners end with Tab.
   const onKeyDown = (e) => {
     if (e.key !== "Enter" && e.key !== "Tab") return;
     e.preventDefault();
-    const code = normalizeCode(e.currentTarget.value);
-    setValue("");
-    if (code) onScan(code);
+    submit(e.currentTarget.value);
   };
 
   return (
@@ -50,11 +54,17 @@ const ScanInput = ({ onScan, result, busy, hint, paused = false }) => {
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          placeholder={t("scan.placeholder")}
-          aria-label={t("scan.placeholder")}
+          placeholder={placeholder ?? t("scan.placeholder")}
+          aria-label={placeholder ?? t("scan.placeholder")}
           className="flex-1 min-w-0 border-2 border-third/40 focus:border-third rounded-2xl px-4 sm:px-5 py-4 text-lg sm:text-xl font-mono tracking-wider text-primary bg-white focus:outline-none focus:ring-4 focus:ring-third/15"
         />
-        {hasCamera && (
+        {/* Typing by hand (phones have no obvious Enter key) swaps the camera for a button to continue. */}
+        {value.trim() && (
+          <button type="button" onClick={() => submit(value)} className="flex-shrink-0 px-5 rounded-2xl bg-primary text-white font-semibold text-sm">
+            {t("scan.next")}
+          </button>
+        )}
+        {hasCamera && !value.trim() && (
           <button
             type="button"
             onClick={() => setCamera(true)}

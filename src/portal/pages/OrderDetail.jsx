@@ -306,15 +306,15 @@ const OrderDetail = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-6">
+          {isStaff && scanModeFor(order) && (
+            <Card title={t("scan.title")}>
+              <ScanPanel order={order} onChanged={load} />
+            </Card>
+          )}
           {/* Staff can always move an order: forward, reopen a cancelled one, or step back a mistake. */}
           {isStaff && (
             <Card title={t("staff.moveStage")}>
               <StageActions order={order} onChanged={load} />
-            </Card>
-          )}
-          {isStaff && scanModeFor(order) && (
-            <Card title={t("scan.title")}>
-              <ScanPanel order={order} onChanged={load} />
             </Card>
           )}
           <Card title={t("orderDetail.products")}>
