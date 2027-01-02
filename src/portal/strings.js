@@ -39,7 +39,7 @@ export const STRINGS = {
       invoiced: "Invoiced",
       paid: "Paid",
       cancelled: "Cancelled",
-      in_inventory: "In inventory",
+      in_stock: "In stock",
     },
     tracking: {
       status: {
@@ -81,6 +81,8 @@ export const STRINGS = {
       mismatchHint: "Count doesn't match — consider moving the order to Discrepancy.",
       edit: "Edit",
       upc: "UPC",
+      location: "Location",
+      addLocation: "Add location",
     },
     prepType: {
       standard: "Standard",
@@ -267,7 +269,6 @@ export const STRINGS = {
       moveStage: "Move order",
       checklist: "Checklist",
       planningBilling: "Planning & billing",
-      addToInventory: "Add to inventory",
       invoiceDraft: "Create invoice draft in Stripe",
       invoiceDraftHint: "Built from the units counted and the extras ({total}). Review it in Stripe and send it from there.",
       invoiceDraftHintQuote: "Built from the units counted at the prices of the accepted quote ({total}). Review it in Stripe and send it from there.",
@@ -488,7 +489,7 @@ export const STRINGS = {
       submit: "Set password & enter portal",
     },
     dbErrors: {
-      countFirst: "Count every product (received units) before adding the shipment to inventory.",
+      countFirst: "Count every product (received units) before moving the order to In stock.",
       labelFirst: "Add the shipping label or a tracking number before marking it shipped.",
       noStockRelease: "There still isn't enough available stock to release this order.",
       negativeStock: "Stock can't go below zero.",
@@ -882,7 +883,7 @@ export const STRINGS = {
       invoiced: "Facturada",
       paid: "Pagada",
       cancelled: "Cancelada",
-      in_inventory: "En inventario",
+      in_stock: "En stock",
     },
     tracking: {
       status: {
@@ -924,6 +925,8 @@ export const STRINGS = {
       mismatchHint: "El conteo no cuadra: considera mover la orden a Discrepancia.",
       edit: "Editar",
       upc: "UPC",
+      location: "Ubicación",
+      addLocation: "Agregar ubicación",
     },
     prepType: {
       standard: "Estándar",
@@ -1110,7 +1113,6 @@ export const STRINGS = {
       moveStage: "Mover orden",
       checklist: "Checklist",
       planningBilling: "Planificación y facturación",
-      addToInventory: "Agregar al inventario",
       invoiceDraft: "Crear borrador de factura en Stripe",
       invoiceDraftHint: "Se arma con las unidades contadas y los extras ({total}). Revísala en Stripe y envíala desde ahí.",
       invoiceDraftHintQuote: "Se arma con las unidades contadas a los precios de la cotización aceptada ({total}). Revísala en Stripe y envíala desde ahí.",
@@ -1331,7 +1333,7 @@ export const STRINGS = {
       submit: "Guardar y entrar al portal",
     },
     dbErrors: {
-      countFirst: "Cuenta cada producto (unidades recibidas) antes de agregar el envío al inventario.",
+      countFirst: "Cuenta cada producto (unidades recibidas) antes de pasar la orden a En stock.",
       labelFirst: "Agrega la etiqueta de envío o un número de tracking antes de marcarlo como enviado.",
       noStockRelease: "Todavía no hay stock disponible suficiente para liberar este pedido.",
       negativeStock: "El stock no puede quedar por debajo de cero.",

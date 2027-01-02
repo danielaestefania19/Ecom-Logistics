@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../../lib/supabaseClient";
 import { useT } from "../../i18n";
-import { BOARD_STAGES, nextStages, orderCode, orderUnits, setStage, subscribeToChanges } from "../../lib/orders";
+import { BOARD_STAGES, nextStages, orderCode, orderUnits, setStage, stageKey, subscribeToChanges } from "../../lib/orders";
 import { btnPrimary, ErrorBanner, inputCls, PageHeader, Spinner, TrackingBadge } from "../../components/ui";
 
 function BoardCard({ order, onMoved }) {
@@ -47,7 +47,7 @@ function BoardCard({ order, onMoved }) {
       </div>
       {next && (
         <button onClick={advance} disabled={busy} className="mt-3 w-full text-xs font-semibold text-third border border-third/30 rounded-lg py-2 hover:bg-third/5 disabled:opacity-50">
-          {busy ? "…" : `→ ${order.type === "3pl" && next === "in_storage" ? t("staff.addToInventory") : t(`stage.${next}`)}`}
+          {busy ? "…" : `→ ${t(stageKey(next, order.type))}`}
         </button>
       )}
     </div>

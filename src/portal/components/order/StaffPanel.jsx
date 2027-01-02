@@ -3,7 +3,7 @@ import { supabase } from "../../../lib/supabaseClient";
 import { useAuth } from "../../AuthContext";
 import { useT } from "../../i18n";
 import { invoiceLines } from "../../lib/estimate";
-import { callFunction, isoDay, nextStages, parseDay, setStage, syncAsana } from "../../lib/orders";
+import { callFunction, isoDay, nextStages, parseDay, setStage, stageKey, syncAsana } from "../../lib/orders";
 import { STRINGS } from "../../strings";
 import { labelsAfterPacking } from "./PackingListPanel";
 import { btnPrimary, btnSecondary, ErrorBanner, Field, inputCls } from "../ui";
@@ -49,7 +49,7 @@ function ReceivedDateConfirm({ order, stage, busy, onConfirm, onCancel }) {
       )}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onConfirm(day)} disabled={!day || !!busy} className={btnPrimary}>
-          {busy ? t("common.saving") : t("staff.confirmMove", { stage: t(`stage.${stage}`) })}
+          {busy ? t("common.saving") : t("staff.confirmMove", { stage: t(stageKey(stage, order.type)) })}
         </button>
         <button type="button" onClick={onCancel} disabled={!!busy} className={btnSecondary}>{t("common.cancel")}</button>
       </div>
@@ -70,7 +70,7 @@ export function StageActions({ order, onChanged }) {
     order.shipment_creator === "customer" && !!order.packing_sent_at && labelsAfterPacking(order).length === 0;
 
   const move = async (stage, reverting = false, receivedDay = null) => {
-    if (reverting && !window.confirm(t("staff.revertConfirm", { stage: t(`stage.${stage}`) }))) return;
+    if (reverting && !window.confirm(t("staff.revertConfirm", { stage: t(stageKey(stage, order.type)) }))) return;
     // Cancellations are only recorded with a reason (the database enforces it too).
     if (stage === "cancelled" && !note.trim()) return setError(t("staff.cancelReasonRequired"));
     if (!reverting && !receivedDay && asksReceivedDate(order, stage)) return setConfirming(stage);
@@ -130,9 +130,7 @@ export function StageActions({ order, onChanged }) {
               >
                 {busy === stage
                   ? t("common.saving")
-                  : order.type === "3pl" && stage === "in_storage"
-                    ? `→ ${t("staff.addToInventory")}`
-                    : `→ ${t(`stage.${stage}`)}`}
+                  : `→ ${t(stageKey(stage, order.type))}`}
               </button>
             ))}
           </div>
@@ -148,7 +146,7 @@ export function StageActions({ order, onChanged }) {
           disabled={!!busy}
           className="text-xs font-semibold text-gray-500 hover:text-third underline"
         >
-          {busy === previous ? t("common.saving") : t("staff.revertTo", { stage: t(`stage.${previous}`) })}
+          {busy === previous ? t("common.saving") : t("staff.revertTo", { stage: t(stageKey(previous, order.type)) })}
         </button>
       )}
       {error && <ErrorBanner message={error} />}
@@ -156,7 +154,7 @@ export function StageActions({ order, onChanged }) {
   );
 }
 
-export function Checklist({ items, onChanged }) {
+export function Checklist({ items, type, onChanged }) {
   const { t } = useT();
   const { user } = useAuth();
   const [error, setError] = useState(null);
@@ -179,7 +177,7 @@ export function Checklist({ items, onChanged }) {
         if (!group.length) return null;
         return (
           <div key={stage}>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-gray-400 mb-2">{t(`stage.${stage}`)}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-gray-400 mb-2">{t(stageKey(stage, type))}</p>
             <ul className="space-y-1">
               {group.map((item) => (
                 <li key={item.id}>

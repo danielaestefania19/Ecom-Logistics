@@ -32,7 +32,7 @@ function OrderRow({ order, showClient }) {
           {shipments.slice(0, 2).map((s) => (
             <TrackingBadge key={s.tracking_number} status={s.status} />
           ))}
-          <StageBadge stage={order.stage} />
+          <StageBadge stage={order.stage} type={order.type} />
         </div>
       </div>
     </Link>
@@ -52,7 +52,7 @@ const Orders = () => {
     setError(null);
     const { data, error: err } = await supabase
       .from("orders")
-      .select("id, order_number, stage, eta, created_at, clients(company, email), order_items(expected_qty), shipments_inbound(tracking_number, status)")
+      .select("id, order_number, type, stage, eta, created_at, clients(company, email), order_items(expected_qty), shipments_inbound(tracking_number, status)")
       .order("created_at", { ascending: false })
       .limit(200);
     if (err) setError(err.message);

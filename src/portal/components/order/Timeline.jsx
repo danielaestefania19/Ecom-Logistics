@@ -5,7 +5,7 @@ const NOTE_KEYS = new Set([
   "order_submitted", "carrier_delivered", "stripe_invoiced", "stripe_paid", "stage_reverted", "received_counts_accepted", "quote_accepted",
 ]);
 
-const Timeline = ({ events, userId, names }) => {
+const Timeline = ({ events, type, userId, names }) => {
   const { t, fmtDateTime } = useT();
 
   const who = (actorId) => {
@@ -22,7 +22,7 @@ const Timeline = ({ events, userId, names }) => {
         <li key={ev.id} className="ml-5">
           <span className={`absolute -left-[5px] mt-1.5 w-2.5 h-2.5 rounded-full ${ev.visible_to_client ? "bg-third" : "bg-amber-400"}`} />
           <div className="flex flex-wrap items-center gap-2">
-            {ev.to_stage && <StageBadge stage={ev.to_stage} />}
+            {ev.to_stage && <StageBadge stage={ev.to_stage} type={type} />}
             {!ev.visible_to_client && (
               <span className="text-[10px] font-bold uppercase tracking-wide text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
                 {t("timeline.internal")}

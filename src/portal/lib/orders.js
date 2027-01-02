@@ -41,6 +41,9 @@ const NEXT_STAGES_3PL = {
   in_storage: ["invoiced"],
 };
 
+// Pick & Pack products end "In stock"; "In storage" is for prepped goods waiting to ship.
+export const stageKey = (stage, type) => `stage.${type === "3pl" && stage === "in_storage" ? "in_stock" : stage}`;
+
 export const nextStages = (order) => (order.type === "3pl" ? NEXT_STAGES_3PL : NEXT_STAGES)[order.stage] ?? [];
 
 export const FULFILLMENT_STATUSES = ["pending", "on_hold", "picking", "packed", "shipped", "cancelled"];

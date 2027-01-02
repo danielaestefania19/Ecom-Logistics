@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../AuthContext";
 import { useT } from "../i18n";
-import { CLIENT_STEPS, orderCode, subscribeToChanges } from "../lib/orders";
+import { CLIENT_STEPS, orderCode, stageKey, subscribeToChanges } from "../lib/orders";
 
 const CLIENT_STEPS_3PL = ["awaiting_inventory", "received", "in_storage", "paid"];
 const PROGRESS_INDEX_3PL = { awaiting_inventory: 0, received: 1, discrepancy: 1, in_storage: 2, invoiced: 2, paid: 3 };
@@ -50,7 +50,7 @@ function Progress({ order }) {
         <li key={step} className="min-w-0">
           <div className={`h-1.5 rounded-full ${i <= idx ? "bg-third" : "bg-gray-200"}`} />
           <p className={`text-[10px] sm:text-xs mt-1.5 truncate ${i === idx ? "text-primary font-semibold" : "text-gray-400"}`}>
-            {is3pl && step === "in_storage" ? t("stage.in_inventory") : t(`stage.${step}`)}
+            {t(stageKey(step, order.type))}
           </p>
         </li>
       ))}
@@ -260,8 +260,6 @@ const OrderDetail = () => {
   if (loading) return <Spinner />;
   if (error) return <ErrorBanner message={error} onRetry={load} />;
 
-  const closed = CLOSED_STAGES.has(order.stage);
-
   return (
     <div className="max-w-6xl">
       <Link to={isStaff ? "/portal/ops" : "/portal/orders"} className="text-sm text-gray-400 hover:text-third">← {t("common.back")}</Link>
@@ -274,7 +272,7 @@ const OrderDetail = () => {
               <span className="text-[11px] font-bold uppercase tracking-wide text-third bg-third/10 px-2.5 py-1 rounded-full">
                 {order.type === "3pl" ? "PICK & PACK" : "PREP"}
               </span>
-              <StageBadge stage={order.stage} />
+              <StageBadge stage={order.stage} type={order.type} />
             </div>
           }
         />
@@ -329,6 +327,7 @@ const OrderDetail = () => {
               }
               canEditItems={isStaff && !CLOSED_STAGES.has(order.stage) && (order.type === "prep" || !order.stocked_at)}
               canFixPrepped={isStaff && !CLOSED_STAGES.has(order.stage)}
+              canSetLocation={isStaff && order.type === "3pl"}
               isAdmin={isAdmin}
               clientId={order.client_id}
             />
@@ -337,11 +336,10 @@ const OrderDetail = () => {
               <UnitsPanel order={order} isAdmin={isAdmin} names={names} onChanged={load} />
             )}
           </Card>
-          {(isStaff
-            ? order.quote_status || UNIT_STAGES.has(order.stage)
-            : ["sent", "accepted", "changes_requested"].includes(order.quote_status)) && (
-            <Card title={isStaff ? t("quote.title") : t("quote.clientTitle")} action={<QuoteStatus status={order.quote_status} />}>
-              <QuotePanel order={order} isStaff={isStaff} onChanged={load} />
+          {/* Prices are agreed before the order is sent, so staff don't quote here. */}
+          {!isStaff && ["sent", "accepted", "changes_requested"].includes(order.quote_status) && (
+            <Card title={t("quote.clientTitle")} action={<QuoteStatus status={order.quote_status} />}>
+              <QuotePanel order={order} isStaff={false} onChanged={load} />
             </Card>
           )}
           {order.type === "prep" && STORAGE_STAGES.has(order.stage) && (isStaff || order.packing_sent_at) && (
@@ -354,17 +352,20 @@ const OrderDetail = () => {
               <StoragePanel order={order} isStaff={isStaff} onChanged={load} />
             </Card>
           )}
-          <Card title={t("orderDetail.tracking")}>
-            <TrackingPanel
-              order={order}
-              shipments={order.shipments_inbound}
-              canAdd={!closed && (isStaff || order.stage === "awaiting_inventory" || order.stage === "quote")}
-              isStaff={isStaff}
-              onChanged={load}
-            />
-          </Card>
+          {/* Clients follow their shipment here; the warehouse only needs what arrived. */}
+          {!isStaff && (
+            <Card title={t("orderDetail.tracking")}>
+              <TrackingPanel
+                order={order}
+                shipments={order.shipments_inbound}
+                canAdd={order.stage === "awaiting_inventory" || order.stage === "quote"}
+                isStaff={false}
+                onChanged={load}
+              />
+            </Card>
+          )}
           <Card title={t("orderDetail.timeline")}>
-            <Timeline events={order.order_events} userId={user?.id} names={names} />
+            <Timeline events={order.order_events} type={order.type} userId={user?.id} names={names} />
             {isStaff && (
               <div className="border-t border-gray-100 mt-5 pt-5">
                 <NoteForm orderId={order.id} onChanged={load} />
@@ -408,7 +409,7 @@ const OrderDetail = () => {
           {isStaff && (
             <>
               <Card title={t("staff.checklist")}>
-                <Checklist items={checklist} onChanged={load} />
+                <Checklist items={checklist} type={order.type} onChanged={load} />
               </Card>
               <Card title={t("staff.planningBilling")}>
                 <OrderAdminFields order={order} onChanged={load} />

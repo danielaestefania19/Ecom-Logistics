@@ -1,4 +1,4 @@
-import { FULFILLMENT_STYLE, STAGE_STYLE, TRACKING_STYLE } from "../lib/orders";
+import { FULFILLMENT_STYLE, STAGE_STYLE, TRACKING_STYLE, stageKey } from "../lib/orders";
 import { useT } from "../i18n";
 
 export const inputCls =
@@ -48,11 +48,11 @@ export const ShipByBadge = ({ date }) => {
   return <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>{t(`fulfillment.due.${key}`, { date: label })}</span>;
 };
 
-export const StageBadge = ({ stage }) => {
+export const StageBadge = ({ stage, type }) => {
   const { t } = useT();
   return (
     <span className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${STAGE_STYLE[stage] ?? ""}`}>
-      {t(`stage.${stage}`)}
+      {t(stageKey(stage, type))}
     </span>
   );
 };

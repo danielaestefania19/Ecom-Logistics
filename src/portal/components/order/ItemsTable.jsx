@@ -120,6 +120,62 @@ function ItemEditor({ item, upc, clientId, showPrep, onDone }) {
   );
 }
 
+// Shelf where a Pick & Pack product is kept. It's saved on the client's product, so Inventory and the
+// Pick List show it too.
+function LocationButton({ item, location, onSaved }) {
+  const { t } = useT();
+  const [value, setValue] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase
+      .from("products")
+      .update({ location: value.trim().toUpperCase() || null })
+      .eq("id", item.product_id);
+    setBusy(false);
+    if (err) return setError(err.message);
+    setValue(null);
+    onSaved();
+  };
+
+  if (value === null) {
+    return (
+      <button
+        type="button"
+        onClick={() => setValue(location ?? "")}
+        className="mt-2 px-3 py-1.5 rounded-lg border border-third/30 text-xs font-semibold text-third hover:bg-third/5"
+      >
+        {location ? `${t("item.location")}: ${location}` : `+ ${t("item.addLocation")}`}
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={save} className="mt-2 flex flex-wrap items-center gap-2">
+      <input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        autoFocus
+        autoComplete="off"
+        autoCapitalize="characters"
+        placeholder="A-03-2"
+        aria-label={t("item.location")}
+        className="w-28 border border-gray-200 rounded-lg px-2 py-1.5 text-base sm:text-sm font-mono"
+      />
+      <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold disabled:opacity-50">
+        {busy ? t("common.saving") : t("common.save")}
+      </button>
+      <button type="button" onClick={() => setValue(null)} className="px-1.5 py-1.5 text-xs font-semibold text-gray-500 hover:underline">
+        {t("common.cancel")}
+      </button>
+      {error && <span className="basis-full text-xs text-red-600">{error}</span>}
+    </form>
+  );
+}
+
 // Correcting the FNSKU check count after an over-scan: admins save it directly, other staff send it
 // to an admin with a reason.
 function PreppedFix({ item, isAdmin, onDone }) {
@@ -168,7 +224,7 @@ function PreppedFix({ item, isAdmin, onDone }) {
 const toState = (items) =>
   Object.fromEntries(items.map((i) => [i.id, { received: i.received_qty ?? "", damaged: i.damaged_qty ?? 0 }]));
 
-const ItemsTable = ({ items, editable, onSaved, showPrep = true, showPrepped = false, canEditItems = false, canFixPrepped = false, isAdmin = false, clientId }) => {
+const ItemsTable = ({ items, editable, onSaved, showPrep = true, showPrepped = false, canEditItems = false, canFixPrepped = false, canSetLocation = false, isAdmin = false, clientId }) => {
   const { t } = useT();
   const [fixingId, setFixingId] = useState(null);
   const [fixSent, setFixSent] = useState(false);
@@ -185,6 +241,19 @@ const ItemsTable = ({ items, editable, onSaved, showPrep = true, showPrepped = f
   useEffect(() => {
     loadUpcs();
   }, [loadUpcs, items]);
+
+  const [locations, setLocations] = useState({});
+  const loadLocations = useCallback(async () => {
+    const ids = items.map((i) => i.product_id).filter(Boolean);
+    if (!canSetLocation || !ids.length) return;
+    const { data } = await supabase.from("products").select("id, location").in("id", ids);
+    setLocations(Object.fromEntries((data ?? []).map((p) => [p.id, p.location])));
+  }, [items, canSetLocation]);
+
+  useEffect(() => {
+    loadLocations();
+  }, [loadLocations]);
+
   const [counts, setCounts] = useState(() => toState(items));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -248,6 +317,7 @@ const ItemsTable = ({ items, editable, onSaved, showPrep = true, showPrepped = f
           .filter(Boolean)
           .join(" · ")}
       </p>
+      {canSetLocation && i.product_id && <LocationButton item={i} location={locations[i.product_id]} onSaved={loadLocations} />}
     </>
   );
   const countField = (i, key, cls) => {
